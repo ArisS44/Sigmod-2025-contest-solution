@@ -118,8 +118,10 @@ target_include_directories(run PRIVATE include)
 target_include_directories(build_database PRIVATE include)
 target_include_directories(unit_tests PRIVATE include)
 
-add_executable(simple_Test tests/simple_test.cpp)
-target_link_libraries(simple_test PRIVATE include)
+add_executable(simple_test tests/simple_test.cpp)
+target_link_libraries(simple_test PRIVATE Catch2::Catch2WithMain)
+target_include_directories(simple_test PRIVATE include)
+
 
 
 
