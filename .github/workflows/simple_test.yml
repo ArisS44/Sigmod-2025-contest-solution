@@ -1,0 +1,26 @@
+name: Simple Test
+
+on:
+    push:
+        branches: [ main ]
+    pull_request:
+        branches: [ main ]
+
+jobs:
+    test:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - name: Install CMake
+              run: 
+                sudo apt-get update
+                sudo apt-get install -y cmake build-essential
+
+            - name: Configure CMake
+              run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+            - name: Build simple test
+              run: cmake --build build --target simple_test
+
+            - name: Run simple test
+              run: ./build/simple_test
