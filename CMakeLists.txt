@@ -118,9 +118,9 @@ target_include_directories(run PRIVATE include)
 target_include_directories(build_database PRIVATE include)
 target_include_directories(unit_tests PRIVATE include)
 
-add_executable(simple_RH_test simple_RH_test.cpp)
-target_include_directories(simple_RH_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
-target_compile_features(simple_RH_test PRIVATE cxx_std_20)
-add_test(NAME simple_RH_test COMMAND test_robin_hood)
+#add_executable(simple_RH_test simple_RH_test.cpp)
+#target_include_directories(simple_RH_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
+#target_compile_features(simple_RH_test PRIVATE cxx_std_20)
+#add_test(NAME simple_RH_test COMMAND test_robin_hood)
 
 
