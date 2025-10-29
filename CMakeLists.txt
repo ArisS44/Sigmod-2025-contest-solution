@@ -123,4 +123,9 @@ target_include_directories(unit_tests PRIVATE include)
 #target_compile_features(simple_RH_test PRIVATE cxx_std_20)
 #add_test(NAME simple_RH_test COMMAND test_robin_hood)
 
+# small target for only cuckoo tests (fast)
+add_executable(cuckoo_tests tests/cuckoo_unit_tests.cpp)
+target_link_libraries(cuckoo_tests PRIVATE Catch2::Catch2WithMain)
+target_include_directories(cuckoo_tests PRIVATE include)
+
 
