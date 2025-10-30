@@ -14,17 +14,6 @@
 #include <unistd.h>
 #endif
 
-#if defined(__GNUC__) && (__GNUC__ < 11)
-namespace std {
-    template <>
-    struct hash<std::filesystem::path> {
-        size_t operator()(const std::filesystem::path& p) const noexcept {
-            return std::hash<std::string>()(p.string());
-        }
-    };
-}
-#endif
-
 template <class Functor>
 class TableParser: public CSVParser {
 public:
@@ -109,8 +98,6 @@ TableParser(const std::vector<Attribute>& attributes,
 
 char buffer[1024 * 1024];
 
-std::unordered_map<std::filesystem::path, InnerTable>    table_cache;
-std::unordered_map<std::filesystem::path, ColumnarTable> result_cache;
 
 template <class T>
 size_t from_inner_to_column(const InnerColumnBase* inner,
