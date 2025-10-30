@@ -20,7 +20,7 @@ struct JoinAlgorithm {
     template <class T>
     auto run() {
         namespace views = ranges::views;
-        //std::unordered_map<T, std::vector<size_t>> hash_table;
+        
         RobinHood<T> hash_table(1024, 0.5f);
         if (build_left) {
             for (auto&& [idx, record]: left | views::enumerate) {

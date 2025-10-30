@@ -5,15 +5,13 @@
 #include <bit>
 #include <vector>
 #include <optional>
+#include <algorithm>
 #include "hash.hpp"
 
 template <class Key>
-
 class RobinHood : public HashMultiMap<Key>{
     public:
         using bucket_value_type = typename HashMultiMap<Key>::bucket_value_type;
-
-
 
     private:
     
@@ -24,13 +22,14 @@ class RobinHood : public HashMultiMap<Key>{
             bool occupied = false;
             uint32_t psl = 0;
         };
-
+        //creating the hashtable
         std::vector<Bucket> hashtable;
         size_t sz = 0;
         size_t mask = 0;
         float max_load = 0.5;
     
     private:
+        //function to round up to the nearest power of 2, for rehashing
         static size_t next_pow(size_t n){
             if(n<=1)return 2;
             --n;
@@ -46,12 +45,12 @@ class RobinHood : public HashMultiMap<Key>{
 
             return ++n;
         }
-
+        //hash function
         size_t bucket_hash_index(const Key& k) const{
             return std::hash<Key>{}(k) & mask;
         }
 
-
+        //rehashing function, usually we put hashtable_size() * 2
         void rehash_to(size_t new_cap){
             new_cap = next_pow(new_cap);
             std::vector<Bucket> old = std::move(hashtable);
@@ -63,11 +62,11 @@ class RobinHood : public HashMultiMap<Key>{
                 if(!i.occupied) continue;
                 
                 insert_bulk(std::move(i.key), std::move(i.values));
-                //!!!!!! INSERT BULK HERE !!!!!!!
             }
             
         }
 
+        //function to safely transfer all values to the bigger table which we rehash to
         void insert_bulk(Key&& k, bucket_value_type&& values){
             size_t idx = bucket_hash_index(k);
             uint32_t psl = 0;
@@ -77,7 +76,7 @@ class RobinHood : public HashMultiMap<Key>{
             curr.values = std::move(values);
             curr.psl = psl;
             curr.occupied = true;
-
+            //classic Robin Hood logic
             while(true){
                 Bucket &slot = hashtable[idx];
                 if(!slot.occupied){
@@ -88,6 +87,7 @@ class RobinHood : public HashMultiMap<Key>{
                 }
 
                 if(slot.key == curr.key){
+                    slot.values.reserve(slot.values.size() + curr.values.size());//new addition
                     slot.values.insert(slot.values.end(),curr.values.begin(), curr.values.end());
                     return;
                 }
@@ -102,7 +102,7 @@ class RobinHood : public HashMultiMap<Key>{
 
     public:
 
-
+        //constructor 
         explicit RobinHood(size_t size = 1024,float max_ld = 0.5f) : max_load(max_ld) {
             size = std::max<size_t>(2,size);
             size_t cap = next_pow(size);
@@ -110,6 +110,7 @@ class RobinHood : public HashMultiMap<Key>{
             mask = cap - 1;
         }
 
+        //find function, again taking into account Robin Hood logic
         const bucket_value_type* find(const Key& k) const override{
             if(hashtable.empty()) return nullptr;
             size_t idx = bucket_hash_index(k);
@@ -132,8 +133,9 @@ class RobinHood : public HashMultiMap<Key>{
 
         }
 
-
+        //insert function, Robin Hood logic 
         void insert(const Key &k, size_t row) override{
+            //if adding this key triggers rehash, do it 
             if((sz + 1) > static_cast<size_t>(hashtable.size() * max_load)){
                 rehash_to(hashtable.size() * 2);
             }
@@ -148,20 +150,24 @@ class RobinHood : public HashMultiMap<Key>{
             curr.psl = psl;
             curr.occupied = true;
 
+
             while(true){
                 Bucket &slot = hashtable[idx];
 
+                //if slot empty, add the key 
                 if(!slot.occupied){
                     slot = std::move(curr);
                     ++sz;
                     return;
                 }
 
+                //if the same key gets added to the table, put it in the vector of values 
                 if(slot.key == k){
                     slot.values.push_back(row);
                     return;
                 }
 
+                //if our psl is higher than the slot we are parsing, steal the position
                 if(curr.psl > slot.psl){
                     std::swap(curr,slot);
 
@@ -176,7 +182,14 @@ class RobinHood : public HashMultiMap<Key>{
             return sz;
         }
 
-        
-    
-
+        //used for testing 
+        #ifdef RH_TESTING
+        public:
+            size_t capacity_dbg() const { return hashtable.size(); }
+            size_t mask_dbg() const { return mask; }
+            bool occupied_at(size_t i) const { return hashtable[i].occupied; }
+            uint32_t psl_at(size_t i) const { return hashtable[i].psl; }
+            const Key* key_at(size_t i) const { return hashtable[i].occupied ? &hashtable[i].key : nullptr; }
+            static size_t next_pow_dbg(size_t n) { return next_pow(n); }
+        #endif
 };
