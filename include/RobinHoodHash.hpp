@@ -26,7 +26,7 @@ class RobinHood : public HashMultiMap<Key>{
         std::vector<Bucket> hashtable;
         size_t sz = 0;
         size_t mask = 0;
-        float max_load = 0.5;
+        float max_load = 0.7;
     
     private:
         //function to round up to the nearest power of 2, for rehashing
