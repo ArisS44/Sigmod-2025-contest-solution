@@ -36,7 +36,7 @@ class CuckooHash : public HashMultiMap<Key> {
         
         // Max number of kicks to avoid infinite loops
         // If we kickout more than sz, we surely have a cycle
-        static constexpr size_t MAX_KICKS = 512; 
+        size_t max_kicks = 512; 
     
     private:
         // Function to compute next power of two
@@ -121,7 +121,7 @@ class CuckooHash : public HashMultiMap<Key> {
             size_t pos = idx1;
             size_t kicks = 0;
             
-            while (kicks < MAX_KICKS) {
+            while (kicks < max_kicks) {
                 // Swap with the appropriate table
                 if (in_table1) {
                     std::swap(table1[pos], curr);
@@ -150,7 +150,7 @@ class CuckooHash : public HashMultiMap<Key> {
                 ++kicks;
             }
 
-            // MAX_KICKS exceeded - need to rehash
+            // max_kicks exceeded - need to rehash
             rehash_to(table1.size() * 2);
 
             // After rehash, insert the remaining kicked-out element
@@ -187,8 +187,8 @@ class CuckooHash : public HashMultiMap<Key> {
         }
 
     public:
-        // Constructor (creates table with the next power of two of given size)
-        explicit CuckooHash(size_t initial_size = 1024, float max_ld = 0.6f) : max_load(max_ld) {
+        // Constructor (creates two tables with the next power of two of given size for each)
+        explicit CuckooHash(size_t initial_size = 1024, float max_ld = 0.6f, size_t max_k = 512) : max_load(max_ld), max_kicks(max_k) {
             size_t s = std::max<size_t>(2, initial_size);
             size_t cap = next_pow(s);
             table1.assign(cap, Bucket{});
@@ -218,7 +218,7 @@ class CuckooHash : public HashMultiMap<Key> {
         // Insert function (adds row index to key)
         void insert(const Key& k, size_t row_idx) override {
             // Check load factor and rehash if necessary
-            if ((sz + 1) > static_cast<size_t>(table1.size() + table2.size()) * max_load) {
+            if ((sz + 1) > static_cast<size_t>((table1.size() + table2.size()) * max_load)) {
                 rehash_to(table1.size() * 2);
             }
 
@@ -266,7 +266,7 @@ class CuckooHash : public HashMultiMap<Key> {
             size_t pos = idx1;
             size_t kicks = 0;
 
-            while (kicks < MAX_KICKS) {
+            while (kicks < max_kicks) {
                 // Swap with appropriate table
                 if (in_table1) {
                     std::swap(table1[pos], curr);
@@ -292,7 +292,7 @@ class CuckooHash : public HashMultiMap<Key> {
                 ++kicks;
             }
 
-            // MAX_KICKS exceeded - rehash needed
+            // max_kicks exceeded - rehash needed
             rehash_to(table1.size() * 2);
 
             // Insert remaining element after rehash
@@ -307,5 +307,10 @@ class CuckooHash : public HashMultiMap<Key> {
         // Get number of unique keys
         size_t unique_size() const {
             return sz;
+        }
+
+        // Get number of max kicks for unit tests
+        size_t get_max_kicks() const {
+            return max_kicks;
         }
 };
