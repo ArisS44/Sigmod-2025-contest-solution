@@ -21,6 +21,11 @@ class RobinHood : public HashMultiMap<Key>{
             std::vector<size_t> values;
             bool occupied = false;
             uint32_t psl = 0;
+
+            //new addition
+            Bucket(){
+                values.reserve(4);
+            }
         };
         //creating the hashtable
         std::vector<Bucket> hashtable;
@@ -145,7 +150,7 @@ class RobinHood : public HashMultiMap<Key>{
 
             Bucket curr;
             curr.key = k;
-            curr.values.clear();
+            curr.values.reserve(1);//new addition
             curr.values.push_back(row);
             curr.psl = psl;
             curr.occupied = true;
