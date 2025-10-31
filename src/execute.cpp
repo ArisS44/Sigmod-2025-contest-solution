@@ -20,7 +20,7 @@ struct JoinAlgorithm {
     template <class T>
     auto run() {
         namespace views = ranges::views;
-        HopscotchHash<T> hash_table;
+        Hopscotch<T> hash_table;
         if (build_left) {
             for (auto&& [idx, record]: left | views::enumerate) {
                 std::visit(
@@ -40,7 +40,7 @@ struct JoinAlgorithm {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
                             if (auto itr = hash_table.find(key); itr != nullptr) {
-                                for (auto left_idx: itr->second) {
+                                for (auto left_idx: *itr) {
                                     auto&             left_record = left[left_idx];
                                     std::vector<Data> new_record;
                                     new_record.reserve(output_attrs.size());
@@ -80,7 +80,7 @@ struct JoinAlgorithm {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
                             if (auto itr = hash_table.find(key); itr != nullptr) {
-                                for (auto right_idx: itr->second) {
+                                for (auto right_idx: *itr) {
                                     auto&             right_record = right[right_idx];
                                     std::vector<Data> new_record;
                                     new_record.reserve(output_attrs.size());
