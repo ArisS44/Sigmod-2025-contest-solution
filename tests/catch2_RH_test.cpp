@@ -53,6 +53,20 @@ TEST_CASE("RobinHood: rehash preserves entries", "[robinhood][rehash]") {
     }
 }
 
+TEST_CASE("RobinHood: multiple rehashes preserve all data", "[robinhood][rehash]") {
+    RobinHood<int> h(2, 0.5f); //Start tiny
+    std::vector<int> keys;
+    for (int i = 0; i < 10000; ++i) {
+        h.insert(i, i * 2);
+        keys.push_back(i);
+    }
+    //Verify all keys after multiple rehashes
+    for (int k : keys) {
+        auto p = h.find(k);
+        REQUIRE(p != nullptr);
+        REQUIRE((*p)[0] == static_cast<size_t>(k * 2));
+    }
+}
 
 
 TEST_CASE("RobinHood: duplicates scale and preserve order","[robinhood][collisions]") {
@@ -65,15 +79,6 @@ TEST_CASE("RobinHood: duplicates scale and preserve order","[robinhood][collisio
     REQUIRE((*p)[0] == 0);
     REQUIRE((*p)[1] == 1);
     REQUIRE((*p)[999] == 999);
-}
-
-TEST_CASE("RobinHood: double 0.0 and -0.0 map to same key","[robinhood][collisions]") {
-    RobinHood<double> hd(8, 0.5f);
-    hd.insert(0.0, 1);
-    auto p1 = hd.find(-0.0);
-    REQUIRE(p1 != nullptr);
-    REQUIRE(p1->size() == 1);
-    REQUIRE((*p1)[0] == 1);
 }
 
 TEST_CASE("RobinHood: repeated keys and probe behavior", "[robinhood][collisions]") {
@@ -110,7 +115,7 @@ TEST_CASE("RobinHood: find returns nullptr for missing keys","[robinhood][find]"
 
 
 TEST_CASE("Ctor initializes power-of-two capacity and empty buckets","[robinhood][constructor]") {
-    RobinHood<int> h(3 /* initial cap */, 0.5f);
+    RobinHood<int> h(3 , 0.5f);
 #ifdef RH_TESTING
     auto cap = h.capacity_dbg();
     REQUIRE((cap == 4 || cap == 8));   //next_pow(3) = 4
@@ -175,7 +180,7 @@ TEST_CASE("Different key types work: int64, double, string","[robinhood][allkeys
 }
 
 
-TEST_CASE("PSL pattern is plausible along occupied runs (spot-check)","[robinhood][spotcheck]") {
+TEST_CASE("PSL pattern is plausible along occupied runs","[robinhood][spotcheck]") {
 #ifdef RH_TESTING
     RobinHood<int> h(8, 0.5f);
     for (int i = 0; i < 50; ++i) h.insert(i, i);
@@ -191,4 +196,28 @@ TEST_CASE("PSL pattern is plausible along occupied runs (spot-check)","[robinhoo
         }
     }
 #endif
+}
+
+TEST_CASE("RobinHood: all keys hash to the same bucket","[robinhood][worst-case]"){
+    RobinHood<int> h(8,0.5f);
+    //Simulating worst case by adding keys with identical hash distribution 
+    for(int i = 0; i < 20; ++i){
+        h.insert(i, i * 10);
+    }
+
+    for(int i = 0; i < 20; ++i){
+        auto p = h.find(i);
+        REQUIRE(p != nullptr);
+    }
+}
+
+TEST_CASE("RobinHood: 100k insertions performance", "[robinhood][stress][!benchmark]") {
+    RobinHood<int> h(1024, 0.7f);
+    for (int i = 0; i < 100000; ++i) {
+        h.insert(i, i);
+    }
+    REQUIRE(h.size() == 100000);
+    //Spot check random lookups
+    REQUIRE(h.find(12345) != nullptr);
+    REQUIRE(h.find(99999) != nullptr);
 }

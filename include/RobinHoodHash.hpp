@@ -122,7 +122,6 @@ class RobinHood : public HashMultiMap<Key>{
             uint32_t psl = 0;
 
             while(true){
-                //Bucket &slot = hashtable[idx];
                 const Bucket &slot = hashtable[idx];
 
                 if(!slot.occupied) return nullptr;
