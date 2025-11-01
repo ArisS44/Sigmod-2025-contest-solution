@@ -127,3 +127,11 @@ target_include_directories(unit_tests PRIVATE include)
 add_executable(cuckoo_tests tests/cuckoo_unit_tests.cpp)
 target_link_libraries(cuckoo_tests PRIVATE Catch2::Catch2WithMain)
 target_include_directories(cuckoo_tests PRIVATE include)
+
+# Robin Hood tests target
+add_executable(robin_hood_tests tests/catch2_RH_test.cpp)
+target_link_libraries(robin_hood_tests PRIVATE Catch2::Catch2WithMain)
+target_include_directories(robin_hood_tests PRIVATE include)
+
+# Enable RH_TESTING flag for Robin Hood tests
+target_compile_definitions(robin_hood_tests PRIVATE RH_TESTING)
