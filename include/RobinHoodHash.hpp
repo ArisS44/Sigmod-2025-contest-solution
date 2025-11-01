@@ -196,6 +196,7 @@ class RobinHood : public HashMultiMap<Key>{
         //used for testing because the attributes and methods are private 
         #ifdef RH_TESTING
         public:
+            size_t capacity_dgb() const {return hashtable.size();}
             size_t mask_dbg() const { return mask; }
             bool occupied_at(size_t i) const { return hashtable[i].occupied; }
             uint32_t psl_at(size_t i) const { return hashtable[i].psl; }
