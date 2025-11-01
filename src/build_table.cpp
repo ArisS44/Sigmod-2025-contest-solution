@@ -14,7 +14,7 @@
 #include <unistd.h>
 #endif
 
-#if defined(__GNUC__) && (__GNUC__ < 11)
+#if defined(__GNUC__) && (__GNUC__ < 11) && !defined(__clang__)
 namespace std {
     template <>
     struct hash<std::filesystem::path> {
