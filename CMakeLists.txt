@@ -127,5 +127,3 @@ target_include_directories(unit_tests PRIVATE include)
 add_executable(cuckoo_tests tests/cuckoo_unit_tests.cpp)
 target_link_libraries(cuckoo_tests PRIVATE Catch2::Catch2WithMain)
 target_include_directories(cuckoo_tests PRIVATE include)
-
-
