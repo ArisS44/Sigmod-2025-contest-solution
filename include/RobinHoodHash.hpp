@@ -53,7 +53,7 @@ class RobinHood : public HashMultiMap<Key>{
         //hash function with better mixing
         inline size_t bucket_hash_index(const Key& k) const{
             size_t hash = std::hash<Key>{}(k);
-            // MurmurHash3 finalizer for better distribution
+            //MurmurHash3 finalizer for better distribution
             hash ^= hash >> 33;
             hash *= 0xff51afd7ed558ccdULL;
             hash ^= hash >> 33;
@@ -193,10 +193,9 @@ class RobinHood : public HashMultiMap<Key>{
             return sz;
         }
 
-        //used for testing 
+        //used for testing because the attributes and methods are private 
         #ifdef RH_TESTING
         public:
-            size_t capacity_dbg() const { return hashtable.size(); }
             size_t mask_dbg() const { return mask; }
             bool occupied_at(size_t i) const { return hashtable[i].occupied; }
             uint32_t psl_at(size_t i) const { return hashtable[i].psl; }
