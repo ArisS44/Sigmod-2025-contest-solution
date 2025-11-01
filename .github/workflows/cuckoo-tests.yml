@@ -18,10 +18,10 @@ jobs:
                 sudo apt-get install -y cmake build-essential
 
             - name: Configure CMake
-              run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -j2
+              run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 
             - name: Build cuckoo_tests
-              run: cmake --build build --target cuckoo_tests -j2
+              run: cmake --build build --target cuckoo_tests -j$(nproc)
 
             - name: Run cuckoo_tests
               run: ./build/cuckoo_tests
