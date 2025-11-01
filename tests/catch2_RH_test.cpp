@@ -246,7 +246,7 @@ TEST_CASE("RobinHood: PSL increases along probe chain", "[robinhood][psl]") {
     }
     
     //Check that occupied buckets have non-decreasing PSL in probe chains
-    auto cap = h.capacity_dbg();
+    auto cap = h.size();
     for (size_t i = 0; i < cap; ++i) {
         if (!h.occupied_at(i)) continue;
         
@@ -297,7 +297,7 @@ TEST_CASE("RobinHood: maximum PSL stays bounded", "[robinhood][stress]") {
     
     //Find max PSL across all buckets
     uint32_t max_psl = 0;
-    auto cap = h.capacity_dbg();
+    auto cap = h.size();
     for (size_t i = 0; i < cap; ++i) {
         if (h.occupied_at(i)) {
             max_psl = std::max(max_psl, h.psl_at(i));
