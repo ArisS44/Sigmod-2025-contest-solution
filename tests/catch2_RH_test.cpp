@@ -149,7 +149,7 @@ TEST_CASE("RobinHood: PSL reset after rehash", "[robinhood][psl][rehash]") {
     //Fill to trigger rehash
     for (int i = 0; i < 10; ++i) h.insert(i, i);
     
-    auto cap = h.mask_dgb() + 1;
+    auto cap = h.mask_dbg() + 1;
     //After rehash, PSLs should be not accumulated from old table
     for (size_t i = 0; i < cap; ++i) {
         if (h.occupied_at(i)) {
@@ -246,7 +246,7 @@ TEST_CASE("RobinHood: PSL increases along probe chain", "[robinhood][psl]") {
     }
     
     //Check that occupied buckets have non-decreasing PSL in probe chains
-    auto cap = h.mask_dgb() + 1;
+    auto cap = h.mask_dbg() + 1;
     for (size_t i = 0; i < cap; ++i) {
         if (!h.occupied_at(i)) continue;
         
