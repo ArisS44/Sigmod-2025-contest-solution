@@ -246,7 +246,7 @@ TEST_CASE("RobinHood: PSL increases along probe chain", "[robinhood][psl]") {
     }
     
     //Check that occupied buckets have non-decreasing PSL in probe chains
-    auto cap = h.mask_dbg() + 1;
+    auto cap = h.capacity_dgb();
     for (size_t i = 0; i < cap; ++i) {
         if (!h.occupied_at(i)) continue;
         
