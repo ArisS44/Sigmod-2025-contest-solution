@@ -254,7 +254,59 @@ TEST_CASE("CuckooHash - Hash function independence", "[cuckoo][hash]") {
 }
 
 // ----------------------------------------------------------------------------
-// String key tests
+// Different data types (template works for all join key types - execute.cpp)
+// ----------------------------------------------------------------------------
+
+TEST_CASE("CuckooHash - Different data types", "[cuckoo][types]") {
+    
+    SECTION("int32_t keys") {
+        CuckooHash<int32_t> hash(16);
+        
+        hash.insert(42, 100);
+        hash.insert(INT32_MAX, 200);
+        hash.insert(INT32_MIN, 300);
+        
+        REQUIRE(hash.unique_size() == 3);
+        REQUIRE(hash.find(42) != nullptr);
+        REQUIRE(hash.find(INT32_MAX) != nullptr);
+        REQUIRE(hash.find(INT32_MIN) != nullptr);
+    }
+    
+    SECTION("int64_t keys") {
+        CuckooHash<int64_t> hash(16);
+        
+        int64_t large = 9223372036854775807LL; // INT64_MAX
+        hash.insert(large, 1);
+        hash.insert(0LL, 2);
+        hash.insert(-large, 3);
+        
+        REQUIRE(hash.unique_size() == 3);
+        
+        auto* r1 = hash.find(large);
+        REQUIRE(r1 != nullptr);
+        REQUIRE((*r1)[0] == 1);
+    }
+    
+    SECTION("double keys (floating point)") {
+        CuckooHash<double> hash(16);
+        
+        hash.insert(3.14, 1);
+        hash.insert(2.71, 2);
+        hash.insert(-1.414, 3);
+        hash.insert(0.0, 4);
+        
+        REQUIRE(hash.unique_size() == 4);
+        
+        // Exact lookup works for these specific values
+        REQUIRE(hash.find(3.14) != nullptr);
+        REQUIRE(hash.find(2.71) != nullptr);
+        REQUIRE(hash.find(-1.414) != nullptr);
+        REQUIRE(hash.find(0.0) != nullptr);
+    }
+}
+
+// ----------------------------------------------------------------------------
+// String key tests - Different data types - second part
 // ----------------------------------------------------------------------------
 
 TEST_CASE("CuckooHash - String keys", "[cuckoo][string]") {
@@ -527,5 +579,113 @@ TEST_CASE("CuckooHash - Rehash recursion", "[cuckoo][rehash]") {
         for (int i = 0; i < 500; i += 50) {
             REQUIRE(hash.find(i) != nullptr);
         }
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Edge cases (negative numbers, zero, boundaries)
+// ----------------------------------------------------------------------------
+
+TEST_CASE("CuckooHash - Edge cases", "[cuckoo][edge]") {
+    
+    SECTION("Negative keys") {
+
+        CuckooHash<int> hash(16);
+        
+        hash.insert(-1, 1);
+        hash.insert(-100, 2);
+        hash.insert(-999, 3);
+
+        REQUIRE(hash.unique_size() == 3);
+
+        REQUIRE(hash.find(-1) != nullptr);
+        REQUIRE(hash.find(-100) != nullptr);
+        REQUIRE(hash.find(-999) != nullptr);
+    }
+    
+    SECTION("Zero key and boundary values") {
+        // Point: Zero is a valid key and should work like any other
+        CuckooHash<int> hash(8);
+        
+        hash.insert(0, 100);
+        hash.insert(0, 200); // Duplicate value for key 0
+        
+        auto* result = hash.find(0);
+        REQUIRE(result != nullptr);
+        REQUIRE(result->size() == 2);
+        
+        // Mix of zero, positive, and negative
+        hash.insert(1, 10);
+        hash.insert(-1, 20);
+        
+        REQUIRE(hash.unique_size() == 3);
+    }
+    
+    SECTION("All negative keys with collisions") {
+        // Point: Test that negative keys don't cause issues during kick-outs
+        CuckooHash<int> hash(4, 0.7f);
+        
+        // Insert many negative keys to force kicks and potential rehash
+        for (int i = -50; i < 0; ++i) {
+            hash.insert(i, -i); // Use positive row index
+        }
+        
+        REQUIRE(hash.unique_size() == 50);
+        
+        // Verify random negative keys
+        REQUIRE(hash.find(-25) != nullptr);
+        REQUIRE(hash.find(-1) != nullptr);
+        REQUIRE(hash.find(-50) != nullptr);
+        REQUIRE(hash.find(0) == nullptr); // Not inserted
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Stress test (large scale, mixed unique/duplicate keys)
+// ----------------------------------------------------------------------------
+
+TEST_CASE("CuckooHash - Stress test", "[cuckoo][stress]") {
+    
+    SECTION("Large number of unique keys with some duplicates") {
+        CuckooHash<int> hash(32);
+        int N = 10000;
+        
+        // What we expect: Insert 10,000 unique keys, each with 1-3 row indices
+        // This tests: many rehashes, consistent behavior at scale, multi-value handling
+        // Trigger: Load factor will trigger multiple rehashes (32 → 64 → 128 → ... → 16384+)
+        for (int i = 0; i < N; ++i) {
+            hash.insert(i, i * 2);      // First value, every key gets this
+            
+            // Every third key gets a second value
+            if (i % 3 == 0) {
+                hash.insert(i, i * 2 + 1); 
+            }
+            // Every seventh key gets a third value
+            if (i % 7 == 0) {
+                hash.insert(i, i * 2 + 2);
+            }
+        }
+        
+        REQUIRE(hash.unique_size() == N);
+
+        // Verify some random keys
+        for (int i = 0; i < N; i += 1000) {
+            auto* result = hash.find(i);
+            REQUIRE(result != nullptr);
+
+            // Build expected set of values with same logic with mod
+            std::set<size_t> expected;
+            expected.insert(i * 2);
+            if (i % 3 == 0) expected.insert(i * 2 + 1); 
+            if (i % 7 == 0) expected.insert(i * 2 + 2);
+
+            // Convert result vector to set for comparison
+            std::set<size_t> actual(result->begin(), result->end());
+            REQUIRE(actual == expected);
+        }
+        
+        // Verify non-existent keys return nullptr
+        REQUIRE(hash.find(N) == nullptr);
+        REQUIRE(hash.find(N + 1000) == nullptr);
     }
 }
