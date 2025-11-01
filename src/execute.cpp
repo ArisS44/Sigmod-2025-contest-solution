@@ -22,7 +22,7 @@ struct JoinAlgorithm {
         namespace views = ranges::views;
         
         if (build_left) {
-            RobinHood<T> hash_table(left.size(), 0.5f);
+            RobinHood<T> hash_table(left.size(), 0.3f);
             for (auto&& [idx, record]: left | views::enumerate) {
                 std::visit(
                     [&hash_table, idx = idx](const auto& key) {
@@ -63,7 +63,7 @@ struct JoinAlgorithm {
                     right_record[right_col]);
             }
         } else {
-            RobinHood<T> hash_table(right.size(),0.5f);
+            RobinHood<T> hash_table(right.size(),0.3f);
             for (auto&& [idx, record]: right | views::enumerate) {
                 std::visit(
                     [&hash_table, idx = idx](const auto& key) {
