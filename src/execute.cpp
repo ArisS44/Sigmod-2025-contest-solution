@@ -1,12 +1,19 @@
 #include <hardware.h>
 #include <plan.h>
 #include <table.h>
+#include <chrono>
+#include <iostream>
+#include <iomanip>
 
 namespace Contest {
 
 using ExecuteResult = std::vector<std::vector<Data>>;
 
 ExecuteResult execute_impl(const Plan& plan, size_t node_idx);
+
+// Global accumulators for profiling (reset per query)
+thread_local long long total_insert_time_ns = 0;
+thread_local long long total_lookup_time_ns = 0;
 
 struct JoinAlgorithm {
     bool                                             build_left;
@@ -20,6 +27,8 @@ struct JoinAlgorithm {
     auto run() {
         namespace views = ranges::views;
         std::unordered_map<T, std::vector<size_t>> hash_table;
+        
+        auto insert_start = std::chrono::high_resolution_clock::now();
         if (build_left) {
             for (auto&& [idx, record]: left | views::enumerate) {
                 std::visit(
@@ -37,6 +46,10 @@ struct JoinAlgorithm {
                     },
                     record[left_col]);
             }
+            auto insert_end = std::chrono::high_resolution_clock::now();
+            total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
+            
+            auto lookup_start = std::chrono::high_resolution_clock::now();
             for (auto& right_record: right) {
                 std::visit(
                     [&](const auto& key) {
@@ -64,6 +77,8 @@ struct JoinAlgorithm {
                     },
                     right_record[right_col]);
             }
+            auto lookup_end = std::chrono::high_resolution_clock::now();
+            total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
         } else {
             for (auto&& [idx, record]: right | views::enumerate) {
                 std::visit(
@@ -81,6 +96,10 @@ struct JoinAlgorithm {
                     },
                     record[right_col]);
             }
+            auto insert_end = std::chrono::high_resolution_clock::now();
+            total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
+            
+            auto lookup_start = std::chrono::high_resolution_clock::now();
             for (auto& left_record: left) {
                 std::visit(
                     [&](const auto& key) {
@@ -108,6 +127,8 @@ struct JoinAlgorithm {
                     },
                     left_record[left_col]);
             }
+            auto lookup_end = std::chrono::high_resolution_clock::now();
+            total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
         }
     }
 };
@@ -175,11 +196,23 @@ ExecuteResult execute_impl(const Plan& plan, size_t node_idx) {
 
 ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     namespace views = ranges::views;
+    
+    // Reset profiling counters
+    total_insert_time_ns = 0;
+    total_lookup_time_ns = 0;
+    
     auto ret        = execute_impl(plan, plan.root);
     auto ret_types  = plan.nodes[plan.root].output_attrs
                    | views::transform([](const auto& v) { return std::get<1>(v); })
                    | ranges::to<std::vector<DataType>>();
     Table table{std::move(ret), std::move(ret_types)};
+    
+    // Print profiling results with nanosecond precision
+    double insert_ms = total_insert_time_ns / 1000000.0;
+    double lookup_ms = total_lookup_time_ns / 1000000.0;
+    std::cerr << "\n[PROFILING] Insert: " << std::fixed << std::setprecision(3) << insert_ms 
+              << " ms | Lookup: " << lookup_ms << " ms\n" << std::endl;
+    
     return table.to_columnar();
 }
 
