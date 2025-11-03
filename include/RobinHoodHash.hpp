@@ -181,7 +181,6 @@ class RobinHood : public HashMultiMap<Key>{
                 //if our psl is higher than the slot we are parsing, steal the position
                 if(curr.psl > slot.psl){
                     std::swap(curr,slot);
-
                 }
 
                 ++curr.psl;

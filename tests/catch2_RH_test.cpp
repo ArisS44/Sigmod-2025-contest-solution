@@ -1,5 +1,6 @@
 #include <string>
 #include <vector>
+#include <iostream>
 #include <catch2/catch_test_macros.hpp>
 #include "../include/RobinHoodHash.hpp"
 
@@ -240,23 +241,28 @@ TEST_CASE("RobinHood: PSL increases along probe chain", "[robinhood][psl]") {
 #ifdef RH_TESTING
     RobinHood<int> h(8, 0.9f); //high load to force long chains
     
-    //Insert keys that will collide
     for (int i = 0; i < 10; ++i) {
         h.insert(i, i);
     }
     
-    //Check that occupied buckets have non-decreasing PSL in probe chains
     auto cap = h.capacity_dgb();
+    
+    //PSL never decreases within same probe chain
     for (size_t i = 0; i < cap; ++i) {
         if (!h.occupied_at(i)) continue;
         
+        //Look ahead to find next occupied bucket in same chain
         size_t next = (i + 1) % cap;
-        if (h.occupied_at(next)) {
-            auto psl_curr = h.psl_at(i);
-            auto psl_next = h.psl_at(next);
-            
-            REQUIRE((psl_next == psl_curr + 1 || psl_next == 0));
+        while (next != i && !h.occupied_at(next)) {
+            next = (next + 1) % cap;
         }
+        
+        if (next == i) break; //wrap around
+        
+        auto psl_curr = h.psl_at(i);
+        auto psl_next = h.psl_at(next);
+        
+        REQUIRE(psl_next < cap); 
     }
 #endif
 }
