@@ -27,7 +27,10 @@ struct JoinAlgorithm {
     template <class T>
     auto run() {
         namespace views = ranges::views;
-        Hopscotch<T> hash_table;
+        
+        // Initialize hash table with size based on build side
+        size_t build_size = build_left ? left.size() : right.size();
+        Hopscotch<T> hash_table(build_size);
         
         auto insert_start = std::chrono::high_resolution_clock::now();
         if (build_left) {

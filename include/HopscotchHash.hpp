@@ -17,22 +17,22 @@ class Hopscotch : public HashMultiMap<Key>{
 
     private:
 
-        // Neighborhood size - typically 32 
-        static constexpr uint32_t NEIGHBORHOOD_SIZE = 32;
+        // Neighborhood size 
+        static constexpr uint32_t NEIGHBORHOOD_SIZE = 64;
         
         // Structure for each bucket in the hash table
         struct Bucket {
             Key key{};
             std::vector<size_t> values;
             bool occupied = false;
-            uint32_t hop_info = 0;  // Bitmap indicating which neighborhood slots contain items hashing to this bucket
+            uint64_t hop_info = 0;  // Bitmap indicating which neighborhood slots contain items hashing to this bucket
         };
         
         // Creating the hashtable
         std::vector<Bucket> hashtable;
         size_t tsize = 0;
         size_t mask = 0;
-        float max_load = 0.7;
+        float max_load = 0.4;
         bool rehashing = false;  // Flag to prevent recursive rehashing
     
     private:
@@ -98,7 +98,7 @@ class Hopscotch : public HashMultiMap<Key>{
             
             // Calculate offset from home to idx and set the bit in hop_info
             uint32_t offset = (idx >= home) ? (idx - home) : (hashtable.size() - home + idx);
-            hashtable[home].hop_info |= (1U << offset);
+            hashtable[home].hop_info |= (1ULL << offset);
             ++tsize; //update size
         }
 
@@ -143,7 +143,7 @@ class Hopscotch : public HashMultiMap<Key>{
                     size_t candidate = (free_bucket + hashtable.size() - move_dist) & mask;
 
                     // Check hop_info bitmap to see if this specific offset bit is set
-                    if (hashtable[candidate].hop_info & (1U << move_dist)) {
+                    if (hashtable[candidate].hop_info & (1ULL << move_dist)) {
                         // There's an item at position free_bucket - move_dist that belongs to candidate
                         // We can move it to free_bucket
                         size_t move_from = (candidate + move_dist) & mask;
@@ -153,8 +153,8 @@ class Hopscotch : public HashMultiMap<Key>{
                         hashtable[move_from].occupied = false;
                         
                         // Update hop_info bitmap for candidate (the item's home bucket)
-                        hashtable[candidate].hop_info &= ~(1U << move_dist);     // Clear old position bit
-                        hashtable[candidate].hop_info |= (1U << (NEIGHBORHOOD_SIZE - 1)); // Set new position bit at max distance
+                        hashtable[candidate].hop_info &= ~(1ULL << move_dist);     // Clear old position bit
+                        hashtable[candidate].hop_info |= (1ULL << (NEIGHBORHOOD_SIZE - 1)); // Set new position bit at max distance
                         
                         // The vacated position (move_from) is now our new empty slot
                         free_bucket = move_from;
@@ -176,8 +176,7 @@ class Hopscotch : public HashMultiMap<Key>{
     public:
         
     // Constructor 
-        explicit Hopscotch(size_t size = 1024, float max_ld = 0.7f) : max_load(max_ld) {
-            size = std::max<size_t>(2, size);
+        explicit Hopscotch(size_t size = 1024, float max_ld = 0.4f) : max_load(max_ld) {
             size_t cap = next_pow(size);
             hashtable.assign(cap, Bucket{});
             mask = cap - 1;
@@ -192,7 +191,7 @@ class Hopscotch : public HashMultiMap<Key>{
             
             // get home's index and hop_info bitmap
             size_t home = bucket_hash_index(k);
-            uint32_t hop_info = hashtable[home].hop_info;
+            uint64_t hop_info = hashtable[home].hop_info;
 
             // Early exit if neighborhood is empty
             if (hop_info == 0) return nullptr;
@@ -202,7 +201,7 @@ class Hopscotch : public HashMultiMap<Key>{
             while (hop_info != 0) {
 
                 // Find the position of the lowest set bit (count trailing zeros)
-                uint32_t offset = __builtin_ctz(hop_info);
+                uint32_t offset = __builtin_ctzll(hop_info);
                 
                 // Check if this bucket contains our key
                 size_t idx = (home + offset) & mask;
@@ -228,12 +227,12 @@ class Hopscotch : public HashMultiMap<Key>{
             size_t home = bucket_hash_index(k); // hash value
 
             // Check if key already exists in neighborhood
-            uint32_t hop_info = hashtable[home].hop_info;
+            uint64_t hop_info = hashtable[home].hop_info;
             if (hop_info != 0) {      // only if there are items in neighborhood that hash to home
                 // temporary copy of hop_info to iterate the set bits
-                uint32_t temp_hop_info = hop_info;
+                uint64_t temp_hop_info = hop_info;
                 while (temp_hop_info != 0) {
-                    uint32_t offset = __builtin_ctz(temp_hop_info);
+                    uint32_t offset = __builtin_ctzll(temp_hop_info);
                     size_t idx = (home + offset) & mask;
                     if (hashtable[idx].key == k) {
                         // Key exists -> add value to existing bucket
