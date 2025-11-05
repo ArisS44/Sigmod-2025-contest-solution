@@ -1,13 +1,20 @@
 #include <hardware.h>
 #include <plan.h>
 #include <table.h>
-#include "RobinHoodHash.hpp"
+#include <chrono>
+#include <iostream>
+#include <iomanip>
+#include <RobinHoodHash.hpp>
 
 namespace Contest {
 
 using ExecuteResult = std::vector<std::vector<Data>>;
 
 ExecuteResult execute_impl(const Plan& plan, size_t node_idx);
+
+// Global accumulators for profiling (reset per query)
+thread_local long long total_insert_time_ns = 0;
+thread_local long long total_lookup_time_ns = 0;
 
 struct JoinAlgorithm {
     bool                                             build_left;
@@ -20,28 +27,33 @@ struct JoinAlgorithm {
     template <class T>
     auto run() {
         namespace views = ranges::views;
+        RobinHood<T> hash_table(build_left ? left.size() : right.size());
         
+        auto insert_start = std::chrono::high_resolution_clock::now();
         if (build_left) {
-            RobinHood<T> hash_table(left.size(), 0.3f);
             for (auto&& [idx, record]: left | views::enumerate) {
                 std::visit(
                     [&hash_table, idx = idx](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
-                            hash_table.insert(key,idx);
+                            hash_table.insert(key, idx);
                         } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
                             throw std::runtime_error("wrong type of field");
                         }
                     },
                     record[left_col]);
             }
+            auto insert_end = std::chrono::high_resolution_clock::now();
+            total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
+            
+            auto lookup_start = std::chrono::high_resolution_clock::now();
             for (auto& right_record: right) {
                 std::visit(
                     [&](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
-                            if ( auto ptr = hash_table.find(key); ptr !=nullptr) {
-                                for (auto left_idx:*ptr) {
+                            if (auto* indices = hash_table.find(key); indices != nullptr) {
+                                for (auto left_idx: *indices) {
                                     auto&             left_record = left[left_idx];
                                     std::vector<Data> new_record;
                                     new_record.reserve(output_attrs.size());
@@ -62,27 +74,32 @@ struct JoinAlgorithm {
                     },
                     right_record[right_col]);
             }
+            auto lookup_end = std::chrono::high_resolution_clock::now();
+            total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
         } else {
-            RobinHood<T> hash_table(right.size(),0.3f);
             for (auto&& [idx, record]: right | views::enumerate) {
                 std::visit(
                     [&hash_table, idx = idx](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
-                           hash_table.insert(key,idx);
+                            hash_table.insert(key, idx);
                         } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
                             throw std::runtime_error("wrong type of field");
                         }
                     },
                     record[right_col]);
             }
+            auto insert_end = std::chrono::high_resolution_clock::now();
+            total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
+            
+            auto lookup_start = std::chrono::high_resolution_clock::now();
             for (auto& left_record: left) {
                 std::visit(
                     [&](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
-                            if (auto ptr = hash_table.find(key); ptr != nullptr) {
-                                for (auto right_idx: *ptr) {
+                            if (auto* indices = hash_table.find(key); indices != nullptr) {
+                                for (auto right_idx: *indices) {
                                     auto&             right_record = right[right_idx];
                                     std::vector<Data> new_record;
                                     new_record.reserve(output_attrs.size());
@@ -103,6 +120,8 @@ struct JoinAlgorithm {
                     },
                     left_record[left_col]);
             }
+            auto lookup_end = std::chrono::high_resolution_clock::now();
+            total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
         }
     }
 };
@@ -170,11 +189,23 @@ ExecuteResult execute_impl(const Plan& plan, size_t node_idx) {
 
 ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     namespace views = ranges::views;
+    
+    // Reset profiling counters
+    total_insert_time_ns = 0;
+    total_lookup_time_ns = 0;
+    
     auto ret        = execute_impl(plan, plan.root);
     auto ret_types  = plan.nodes[plan.root].output_attrs
                    | views::transform([](const auto& v) { return std::get<1>(v); })
                    | ranges::to<std::vector<DataType>>();
     Table table{std::move(ret), std::move(ret_types)};
+    
+    // Print profiling results with nanosecond precision
+    double insert_ms = total_insert_time_ns / 1000000.0;
+    double lookup_ms = total_lookup_time_ns / 1000000.0;
+    std::cerr << "\n[PROFILING] Insert: " << std::fixed << std::setprecision(3) << insert_ms 
+              << " ms | Lookup: " << lookup_ms << " ms\n" << std::endl;
+    
     return table.to_columnar();
 }
 

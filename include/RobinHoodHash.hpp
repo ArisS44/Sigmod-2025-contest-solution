@@ -31,7 +31,7 @@ class RobinHood : public HashMultiMap<Key>{
         std::vector<Bucket> hashtable;
         size_t sz = 0;
         size_t mask = 0;
-        float max_load = 0.3;  // Lower load factor for better probe performance
+        float max_load = 0.4;  // Very low load factor for minimal collisions
     
     private:
         //function to round up to the nearest power of 2, for rehashing
@@ -50,15 +50,10 @@ class RobinHood : public HashMultiMap<Key>{
 
             return ++n;
         }
-        //hash function with better mixing
+        //hash function with Fibonacci multiplicative hashing
         inline size_t bucket_hash_index(const Key& k) const{
             size_t hash = std::hash<Key>{}(k);
-            //MurmurHash3 finalizer for better distribution
-            hash ^= hash >> 33;
-            hash *= 0xff51afd7ed558ccdULL;
-            hash ^= hash >> 33;
-            hash *= 0xc4ceb9fe1a85ec53ULL;
-            hash ^= hash >> 33;
+            hash *= 0x9e3779b97f4a7c15ULL; 
             return hash & mask;
         }
 
@@ -115,8 +110,7 @@ class RobinHood : public HashMultiMap<Key>{
     public:
 
         //constructor 
-        explicit RobinHood(size_t size = 1024,float max_ld = 0.3f) : max_load(max_ld) {
-            size = std::max<size_t>(2,size);
+        explicit RobinHood(size_t size = 1024,float max_ld = 0.4f) : max_load(max_ld) {
             size_t cap = next_pow(size);
             hashtable.assign(cap, Bucket{});
             mask = cap - 1;
