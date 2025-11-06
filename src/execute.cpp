@@ -12,9 +12,14 @@ using ExecuteResult = std::vector<std::vector<Data>>;
 
 ExecuteResult execute_impl(const Plan& plan, size_t node_idx);
 
-// Global accumulators for profiling (reset per query)
+// Per-query profiling counters
 thread_local long long total_insert_time_ns = 0;
 thread_local long long total_lookup_time_ns = 0;
+
+// Global accumulators across all queries
+static long long global_insert_time_ns = 0;
+static long long global_lookup_time_ns = 0;
+static int query_count = 0;
 
 struct JoinAlgorithm {
     bool                                             build_left;
@@ -207,6 +212,11 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
                    | ranges::to<std::vector<DataType>>();
     Table table{std::move(ret), std::move(ret_types)};
     
+    // Accumulate to global totals
+    global_insert_time_ns += total_insert_time_ns;
+    global_lookup_time_ns += total_lookup_time_ns;
+    query_count++;
+    
     // Print profiling results with nanosecond precision
     double insert_ms = total_insert_time_ns / 1000000.0;
     double lookup_ms = total_lookup_time_ns / 1000000.0;
@@ -217,9 +227,26 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
 }
 
 void* build_context() {
+    // Reset global counters at the start of each benchmark run
+    global_insert_time_ns = 0;
+    global_lookup_time_ns = 0;
+    query_count = 0;
     return nullptr;
 }
 
-void destroy_context([[maybe_unused]] void* context) {}
+void destroy_context([[maybe_unused]] void* context) {
+    // Print summary of all queries
+    double total_insert_ms = global_insert_time_ns / 1000000.0;
+    double total_lookup_ms = global_lookup_time_ns / 1000000.0;
+    double total_hash_ms = total_insert_ms + total_lookup_ms;
+    
+    std::cerr << "\n========== SUMMARY ==========\n";
+    std::cerr << "Total queries: " << query_count << "\n";
+    std::cerr << std::fixed << std::setprecision(2);
+    std::cerr << "Total Insert Time: " << total_insert_ms << " ms\n";
+    std::cerr << "Total Lookup Time: " << total_lookup_ms << " ms\n";
+    std::cerr << "Total Hash Time: " << total_hash_ms << " ms\n";
+    std::cerr << "============================\n" << std::endl;
+}
 
 } // namespace Contest
