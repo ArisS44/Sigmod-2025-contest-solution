@@ -188,9 +188,8 @@ class CuckooHash : public HashMultiMap<Key> {
 
     public:
         // Constructor (creates two tables with the next power of two of given size for each)
-        explicit CuckooHash(size_t initial_size = 1024, float max_ld = 0.6f, size_t max_k = 512) : max_load(max_ld), max_kicks(max_k) {
-            size_t s = std::max<size_t>(2, initial_size);
-            size_t cap = next_pow(s);
+        explicit CuckooHash(size_t size = 1024, float max_ld = 0.6f, size_t max_k = 512) : max_load(max_ld), max_kicks(max_k) {
+            size_t cap = next_pow(size);
             table1.assign(cap, Bucket{});
             table2.assign(cap, Bucket{});
             mask = cap - 1;
