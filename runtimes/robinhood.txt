@@ -1,0 +1,462 @@
+[PROFILING] Insert: 0.084 ms | Lookup: 16.717 ms
+
+Query 1a >>              Runtime: 219 ms - Result correct: true
+
+[PROFILING] Insert: 0.004 ms | Lookup: 12.667 ms
+
+Query 1b >>              Runtime: 196 ms - Result correct: true
+
+[PROFILING] Insert: 0.366 ms | Lookup: 4.642 ms
+
+Query 1c >>              Runtime: 80 ms - Result correct: true
+
+[PROFILING] Insert: 0.004 ms | Lookup: 19.103 ms
+
+Query 1d >>              Runtime: 236 ms - Result correct: true
+
+[PROFILING] Insert: 1.986 ms | Lookup: 59.977 ms
+
+Query 2a >>              Runtime: 499 ms - Result correct: true
+
+[PROFILING] Insert: 1.571 ms | Lookup: 55.305 ms
+
+Query 2b >>              Runtime: 490 ms - Result correct: true
+
+[PROFILING] Insert: 1.357 ms | Lookup: 34.241 ms
+
+Query 2c >>              Runtime: 458 ms - Result correct: true
+
+[PROFILING] Insert: 6.760 ms | Lookup: 72.630 ms
+
+Query 2d >>              Runtime: 522 ms - Result correct: true
+
+[PROFILING] Insert: 0.459 ms | Lookup: 28.950 ms
+
+Query 3a >>              Runtime: 274 ms - Result correct: true
+
+[PROFILING] Insert: 0.390 ms | Lookup: 22.881 ms
+
+Query 3b >>              Runtime: 233 ms - Result correct: true
+
+[PROFILING] Insert: 0.711 ms | Lookup: 38.670 ms
+
+Query 3c >>              Runtime: 342 ms - Result correct: true
+
+[PROFILING] Insert: 0.569 ms | Lookup: 41.042 ms
+
+Query 4a >>              Runtime: 311 ms - Result correct: true
+
+[PROFILING] Insert: 0.018 ms | Lookup: 24.631 ms
+
+Query 4b >>              Runtime: 234 ms - Result correct: true
+
+[PROFILING] Insert: 0.654 ms | Lookup: 46.923 ms
+
+Query 4c >>              Runtime: 362 ms - Result correct: true
+
+[PROFILING] Insert: 0.006 ms | Lookup: 2.243 ms
+
+Query 5a >>              Runtime: 61 ms - Result correct: true
+
+[PROFILING] Insert: 0.029 ms | Lookup: 1.765 ms
+
+Query 5b >>              Runtime: 44 ms - Result correct: true
+
+[PROFILING] Insert: 0.157 ms | Lookup: 20.671 ms
+
+Query 5c >>              Runtime: 156 ms - Result correct: true
+
+[PROFILING] Insert: 0.008 ms | Lookup: 100.308 ms
+
+Query 6a >>              Runtime: 1823 ms - Result correct: true
+
+[PROFILING] Insert: 1.425 ms | Lookup: 106.940 ms
+
+Query 6b >>              Runtime: 1823 ms - Result correct: true
+
+[PROFILING] Insert: 0.008 ms | Lookup: 99.085 ms
+
+Query 6c >>              Runtime: 1812 ms - Result correct: true
+
+[PROFILING] Insert: 1.341 ms | Lookup: 114.634 ms
+
+Query 6d >>              Runtime: 1897 ms - Result correct: true
+
+[PROFILING] Insert: 0.006 ms | Lookup: 106.419 ms
+
+Query 6e >>              Runtime: 1876 ms - Result correct: true
+
+[PROFILING] Insert: 37.383 ms | Lookup: 517.374 ms
+
+Query 6f >>              Runtime: 2626 ms - Result correct: true
+
+[PROFILING] Insert: 17.892 ms | Lookup: 1368.296 ms
+
+Query 7a >>              Runtime: 3104 ms - Result correct: true
+
+[PROFILING] Insert: 4.379 ms | Lookup: 145.902 ms
+
+Query 7b >>              Runtime: 1731 ms - Result correct: true
+
+[PROFILING] Insert: 8.989 ms | Lookup: 365.856 ms
+
+Query 7c >>              Runtime: 2180 ms - Result correct: true
+
+[PROFILING] Insert: 2.385 ms | Lookup: 26.607 ms
+
+Query 8a >>              Runtime: 219 ms - Result correct: true
+
+[PROFILING] Insert: 0.751 ms | Lookup: 6.786 ms
+
+Query 8b >>              Runtime: 58 ms - Result correct: true
+
+[PROFILING] Insert: 253.288 ms | Lookup: 811.681 ms
+
+Query 8c >>              Runtime: 3686 ms - Result correct: true
+
+[PROFILING] Insert: 258.287 ms | Lookup: 446.725 ms
+
+Query 8d >>              Runtime: 3114 ms - Result correct: true
+
+[PROFILING] Insert: 0.353 ms | Lookup: 34.524 ms
+
+Query 9a >>              Runtime: 363 ms - Result correct: true
+
+[PROFILING] Insert: 0.207 ms | Lookup: 26.728 ms
+
+Query 9b >>              Runtime: 299 ms - Result correct: true
+
+[PROFILING] Insert: 238.881 ms | Lookup: 39.262 ms
+
+Query 9c >>              Runtime: 1067 ms - Result correct: true
+
+[PROFILING] Insert: 342.864 ms | Lookup: 151.026 ms
+
+Query 9d >>              Runtime: 1548 ms - Result correct: true
+
+[PROFILING] Insert: 0.875 ms | Lookup: 38.637 ms
+
+Query 10a >>             Runtime: 364 ms - Result correct: true
+
+[PROFILING] Insert: 232.857 ms | Lookup: 33.331 ms
+
+Query 10b >>             Runtime: 991 ms - Result correct: true
+
+[PROFILING] Insert: 334.450 ms | Lookup: 129.387 ms
+
+Query 10c >>             Runtime: 1300 ms - Result correct: true
+
+[PROFILING] Insert: 1.819 ms | Lookup: 50.221 ms
+
+Query 11a >>             Runtime: 330 ms - Result correct: true
+
+[PROFILING] Insert: 0.041 ms | Lookup: 24.005 ms
+
+Query 11b >>             Runtime: 246 ms - Result correct: true
+
+[PROFILING] Insert: 2.181 ms | Lookup: 47.845 ms
+
+Query 11c >>             Runtime: 446 ms - Result correct: true
+
+[PROFILING] Insert: 2.460 ms | Lookup: 59.840 ms
+
+Query 11d >>             Runtime: 489 ms - Result correct: true
+
+[PROFILING] Insert: 0.743 ms | Lookup: 24.440 ms
+
+Query 12a >>             Runtime: 178 ms - Result correct: true
+
+[PROFILING] Insert: 0.178 ms | Lookup: 53.111 ms
+
+Query 12b >>             Runtime: 1139 ms - Result correct: true
+
+[PROFILING] Insert: 8.379 ms | Lookup: 40.562 ms
+
+Query 12c >>             Runtime: 252 ms - Result correct: true
+
+[PROFILING] Insert: 40.890 ms | Lookup: 211.821 ms
+
+Query 13a >>             Runtime: 1608 ms - Result correct: true
+
+[PROFILING] Insert: 0.125 ms | Lookup: 121.016 ms
+
+Query 13b >>             Runtime: 995 ms - Result correct: true
+
+[PROFILING] Insert: 0.046 ms | Lookup: 116.733 ms
+
+Query 13c >>             Runtime: 983 ms - Result correct: true
+
+[PROFILING] Insert: 178.151 ms | Lookup: 778.537 ms
+
+Query 13d >>             Runtime: 2460 ms - Result correct: true
+
+[PROFILING] Insert: 2.931 ms | Lookup: 65.281 ms
+
+Query 14a >>             Runtime: 358 ms - Result correct: true
+
+[PROFILING] Insert: 0.065 ms | Lookup: 30.165 ms
+
+Query 14b >>             Runtime: 247 ms - Result correct: true
+
+[PROFILING] Insert: 3.001 ms | Lookup: 71.256 ms
+
+Query 14c >>             Runtime: 405 ms - Result correct: true
+
+[PROFILING] Insert: 0.251 ms | Lookup: 24.125 ms
+
+Query 15a >>             Runtime: 283 ms - Result correct: true
+
+[PROFILING] Insert: 0.124 ms | Lookup: 17.671 ms
+
+Query 15b >>             Runtime: 240 ms - Result correct: true
+
+[PROFILING] Insert: 0.672 ms | Lookup: 42.027 ms
+
+Query 15c >>             Runtime: 445 ms - Result correct: true
+
+[PROFILING] Insert: 5.004 ms | Lookup: 41.412 ms
+
+Query 15d >>             Runtime: 457 ms - Result correct: true
+
+[PROFILING] Insert: 3.942 ms | Lookup: 436.402 ms
+
+Query 16a >>             Runtime: 2460 ms - Result correct: true
+
+[PROFILING] Insert: 218.096 ms | Lookup: 775.882 ms
+
+Query 16b >>             Runtime: 3720 ms - Result correct: true
+
+[PROFILING] Insert: 15.770 ms | Lookup: 360.794 ms
+
+Query 16c >>             Runtime: 2470 ms - Result correct: true
+
+[PROFILING] Insert: 12.163 ms | Lookup: 416.211 ms
+
+Query 16d >>             Runtime: 2545 ms - Result correct: true
+
+[PROFILING] Insert: 25.079 ms | Lookup: 408.638 ms
+
+Query 17a >>             Runtime: 2484 ms - Result correct: true
+
+[PROFILING] Insert: 5.173 ms | Lookup: 179.744 ms
+
+Query 17b >>             Runtime: 2104 ms - Result correct: true
+
+[PROFILING] Insert: 1.753 ms | Lookup: 140.192 ms
+
+Query 17c >>             Runtime: 2097 ms - Result correct: true
+
+[PROFILING] Insert: 2.436 ms | Lookup: 155.163 ms
+
+Query 17d >>             Runtime: 2115 ms - Result correct: true
+
+[PROFILING] Insert: 111.346 ms | Lookup: 467.870 ms
+
+Query 17e >>             Runtime: 3006 ms - Result correct: true
+
+[PROFILING] Insert: 91.966 ms | Lookup: 509.012 ms
+
+Query 17f >>             Runtime: 2715 ms - Result correct: true
+
+[PROFILING] Insert: 1.334 ms | Lookup: 80.948 ms
+
+Query 18a >>             Runtime: 1252 ms - Result correct: true
+
+[PROFILING] Insert: 0.711 ms | Lookup: 19.219 ms
+
+Query 18b >>             Runtime: 145 ms - Result correct: true
+
+[PROFILING] Insert: 42.380 ms | Lookup: 77.617 ms
+
+Query 18c >>             Runtime: 479 ms - Result correct: true
+
+[PROFILING] Insert: 0.358 ms | Lookup: 40.528 ms
+
+Query 19a >>             Runtime: 310 ms - Result correct: true
+
+[PROFILING] Insert: 0.145 ms | Lookup: 22.552 ms
+
+Query 19b >>             Runtime: 207 ms - Result correct: true
+
+[PROFILING] Insert: 2.187 ms | Lookup: 64.855 ms
+
+Query 19c >>             Runtime: 461 ms - Result correct: true
+
+[PROFILING] Insert: 293.216 ms | Lookup: 480.084 ms
+
+Query 19d >>             Runtime: 2551 ms - Result correct: true
+
+[PROFILING] Insert: 3.265 ms | Lookup: 161.977 ms
+
+Query 20a >>             Runtime: 2293 ms - Result correct: true
+
+[PROFILING] Insert: 3.328 ms | Lookup: 118.876 ms
+
+Query 20b >>             Runtime: 2036 ms - Result correct: true
+
+[PROFILING] Insert: 25.043 ms | Lookup: 307.628 ms
+
+Query 20c >>             Runtime: 2418 ms - Result correct: true
+
+[PROFILING] Insert: 2.185 ms | Lookup: 44.723 ms
+
+Query 21a >>             Runtime: 329 ms - Result correct: true
+
+[PROFILING] Insert: 1.927 ms | Lookup: 44.414 ms
+
+Query 21b >>             Runtime: 336 ms - Result correct: true
+
+[PROFILING] Insert: 1.888 ms | Lookup: 55.620 ms
+
+Query 21c >>             Runtime: 417 ms - Result correct: true
+
+[PROFILING] Insert: 5.021 ms | Lookup: 68.465 ms
+
+Query 22a >>             Runtime: 390 ms - Result correct: true
+
+[PROFILING] Insert: 5.092 ms | Lookup: 68.203 ms
+
+Query 22b >>             Runtime: 387 ms - Result correct: true
+
+[PROFILING] Insert: 6.330 ms | Lookup: 78.815 ms
+
+Query 22c >>             Runtime: 444 ms - Result correct: true
+
+[PROFILING] Insert: 4.672 ms | Lookup: 99.009 ms
+
+Query 22d >>             Runtime: 559 ms - Result correct: true
+
+[PROFILING] Insert: 0.674 ms | Lookup: 27.065 ms
+
+Query 23a >>             Runtime: 392 ms - Result correct: true
+
+[PROFILING] Insert: 0.722 ms | Lookup: 30.513 ms
+
+Query 23b >>             Runtime: 392 ms - Result correct: true
+
+[PROFILING] Insert: 0.661 ms | Lookup: 31.304 ms
+
+Query 23c >>             Runtime: 415 ms - Result correct: true
+
+[PROFILING] Insert: 2.515 ms | Lookup: 64.184 ms
+
+Query 24a >>             Runtime: 596 ms - Result correct: true
+
+[PROFILING] Insert: 1.465 ms | Lookup: 37.874 ms
+
+Query 24b >>             Runtime: 544 ms - Result correct: true
+
+[PROFILING] Insert: 2.937 ms | Lookup: 84.310 ms
+
+Query 25a >>             Runtime: 582 ms - Result correct: true
+
+[PROFILING] Insert: 0.019 ms | Lookup: 54.174 ms
+
+Query 25b >>             Runtime: 411 ms - Result correct: true
+
+[PROFILING] Insert: 6.727 ms | Lookup: 80.803 ms
+
+Query 25c >>             Runtime: 603 ms - Result correct: true
+
+[PROFILING] Insert: 18.696 ms | Lookup: 373.586 ms
+
+Query 26a >>             Runtime: 2550 ms - Result correct: true
+
+[PROFILING] Insert: 12.237 ms | Lookup: 304.289 ms
+
+Query 26b >>             Runtime: 2393 ms - Result correct: true
+
+[PROFILING] Insert: 14.633 ms | Lookup: 521.483 ms
+
+Query 26c >>             Runtime: 2817 ms - Result correct: true
+
+[PROFILING] Insert: 4.589 ms | Lookup: 34.414 ms
+
+Query 27a >>             Runtime: 334 ms - Result correct: true
+
+[PROFILING] Insert: 3.769 ms | Lookup: 21.365 ms
+
+Query 27b >>             Runtime: 265 ms - Result correct: true
+
+[PROFILING] Insert: 4.474 ms | Lookup: 36.486 ms
+
+Query 27c >>             Runtime: 427 ms - Result correct: true
+
+[PROFILING] Insert: 7.809 ms | Lookup: 66.230 ms
+
+Query 28a >>             Runtime: 481 ms - Result correct: true
+
+[PROFILING] Insert: 4.481 ms | Lookup: 40.160 ms
+
+Query 28b >>             Runtime: 324 ms - Result correct: true
+
+[PROFILING] Insert: 5.655 ms | Lookup: 53.027 ms
+
+Query 28c >>             Runtime: 423 ms - Result correct: true
+
+[PROFILING] Insert: 4.500 ms | Lookup: 49.058 ms
+
+Query 29a >>             Runtime: 578 ms - Result correct: true
+
+[PROFILING] Insert: 4.547 ms | Lookup: 47.240 ms
+
+Query 29b >>             Runtime: 585 ms - Result correct: true
+
+[PROFILING] Insert: 9.484 ms | Lookup: 111.515 ms
+
+Query 29c >>             Runtime: 888 ms - Result correct: true
+
+[PROFILING] Insert: 5.890 ms | Lookup: 55.147 ms
+
+Query 30a >>             Runtime: 538 ms - Result correct: true
+
+[PROFILING] Insert: 5.202 ms | Lookup: 35.809 ms
+
+Query 30b >>             Runtime: 440 ms - Result correct: true
+
+[PROFILING] Insert: 8.109 ms | Lookup: 76.069 ms
+
+Query 30c >>             Runtime: 643 ms - Result correct: true
+
+[PROFILING] Insert: 3.833 ms | Lookup: 76.302 ms
+
+Query 31a >>             Runtime: 729 ms - Result correct: true
+
+[PROFILING] Insert: 0.087 ms | Lookup: 48.910 ms
+
+Query 31b >>             Runtime: 447 ms - Result correct: true
+
+[PROFILING] Insert: 5.716 ms | Lookup: 92.001 ms
+
+Query 31c >>             Runtime: 858 ms - Result correct: true
+
+[PROFILING] Insert: 0.681 ms | Lookup: 32.962 ms
+
+Query 32a >>             Runtime: 498 ms - Result correct: true
+
+[PROFILING] Insert: 1.089 ms | Lookup: 45.870 ms
+
+Query 32b >>             Runtime: 519 ms - Result correct: true
+
+[PROFILING] Insert: 4.494 ms | Lookup: 66.006 ms
+
+Query 33a >>             Runtime: 586 ms - Result correct: true
+
+[PROFILING] Insert: 10.272 ms | Lookup: 44.835 ms
+
+Query 33b >>             Runtime: 534 ms - Result correct: true
+
+[PROFILING] Insert: 53.324 ms | Lookup: 89.557 ms
+
+Query 33c >>             Runtime: 750 ms - Result correct: true
+Total runtime: 111431 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  3094.90 ms
+Total Lookup Time:  15408.63 ms
+Total Hash(Insert + Lookup) Time:    18503.53 ms
+============================================================
+
+./build/run plans.json  233.41s user 19.15s system 160% cpu 2:37.36 total

@@ -1,0 +1,36 @@
+# Παραδοτέο 1 — LeanCoders
+
+Συγγραφείς
+- Νικήτας Καραχάλιος (1115202200065)
+- Αριστείδης Σκυλλάς (1115202200163)
+- Στυλιανός Συνολάκης (1115202200177)
+
+## Σύνοψη
+Υλοποιήσαμε τρεις δομές κατακερματισμού (hash tables): Robin Hood Hashing, Hopscotch Hashing, και Cuckoo Hashing συγκρίνοντας τες με την baseline C++ `std::unordered_map`.
+
+### Μετρική σύγκρισης
+- Συγκρίνουμε μόνο το άθροισμα Insert + Lookup time ανά query (δηλαδή τον καθαρό χρόνο του hashtable).
+- Το συνολικό runtime επηρεάζεται από join, διαχείριση μνήμης και άλλα βήματα που δεν βελτιστοποιήθηκαν στη φάση αυτή, άρα δεν αποτελεί καθαρό μέτρο της απόδοσης του hashtable.
+
+## Συνοπτικά αποτελέσματα (όλα τα queries)
+Οι τιμές είναι σε milliseconds (ms), όπως προέκυψαν από τα αρχεία καταγραφής.
+
+| Εκδοχή              | Insert (ms) | Lookup (ms) | Insert+Lookup (ms) | Runtime (ms) |
+|---------------------|------------:|------------:|-------------------:|-------------:|
+| Robin Hood Hashing  |     3094.90 |    15408.63 |            18503.53|       111431 |
+| Hopscotch Hashing   |     5323.54 |    13442.26 |            18765.80|       111662 |
+| Cuckoo Hashing      |     2590.94 |    16508.10 |            19099.04|       108366 |
+| std::unordered_map  |     2614.55 |    16967.60 |            19582.15|       111923 |
+
+Παρατήρηση: Με βάση τη μετρική σύγκρισης (Insert+Lookup), Robin Hood και Hopscotch εμφανίζουν τις χαμηλότερες συνολικές τιμές, ενώ η `std::unordered_map` λειτουργεί ως αξιόπιστο baseline.
+
+---
+
+## Αναλυτικά logs (όλα τα queries και οι χρόνοι)
+Παρακάτω παρατίθενται αυτούσια τα αποτελέσματα από κάθε εκδοχή.
+
+- [Robin Hood Hashing](runtimes/robinhood.txt)
+- [Hopscotch Hashing](runtimes/hopscotch.txt)
+- [Cuckoo Hashing](runtimes/cuckoo.txt)
+- [std::unordered_map (baseline)](runtimes/unorderedmap.txt)
+
