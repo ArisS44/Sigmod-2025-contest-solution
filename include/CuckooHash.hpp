@@ -12,7 +12,7 @@
 
 template <class Key> 
 
-class CuckooHash : public HashMultiMap<Key> {
+class Cuckoo : public HashMultiMap<Key> {
 
     public:
         // Bucket value type from base class
@@ -188,7 +188,7 @@ class CuckooHash : public HashMultiMap<Key> {
 
     public:
         // Constructor (creates two tables with the next power of two of given size for each)
-        explicit CuckooHash(size_t size = 1024, float max_ld = 0.6f, size_t max_k = 512) : max_load(max_ld), max_kicks(max_k) {
+        explicit Cuckoo(size_t size = 1024, float max_ld = 0.6f, size_t max_k = 512) : max_load(max_ld), max_kicks(max_k) {
             size_t cap = next_pow(size);
             table1.assign(cap, Bucket{});
             table2.assign(cap, Bucket{});

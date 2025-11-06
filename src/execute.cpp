@@ -4,7 +4,15 @@
 #include <chrono>
 #include <iostream>
 #include <iomanip>
-#include <HopscotchHash.hpp>
+
+// Include the appropriate hash table implementation based on compile-time flags
+#if defined(USE_CUCKOO)
+    #include <CuckooHash.hpp>
+#elif defined(USE_ROBINHOOD)
+    #include <RobinHoodHash.hpp>
+#elif defined(USE_HOPSCOTCH)
+    #include <HopscotchHash.hpp>
+#endif
 
 namespace Contest {
 
@@ -35,7 +43,17 @@ struct JoinAlgorithm {
         
         // Initialize hash table with size based on build side
         size_t build_size = build_left ? left.size() : right.size();
+        
+#if defined(USE_CUCKOO)
+        Cuckoo<T> hash_table(build_size);
+#elif defined(USE_ROBINHOOD)
+        RobinHood<T> hash_table(build_size);
+#elif defined(USE_HOPSCOTCH)
         Hopscotch<T> hash_table(build_size);
+#else
+        // Default: std::unordered_map
+        std::unordered_map<T, std::vector<size_t>> hash_table;
+#endif
         
         auto insert_start = std::chrono::high_resolution_clock::now();
         if (build_left) {
@@ -44,7 +62,16 @@ struct JoinAlgorithm {
                     [&hash_table, idx = idx](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
+#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
                             hash_table.insert(key, idx);
+#else
+                            // std::unordered_map
+                            if (auto itr = hash_table.find(key); itr == hash_table.end()) {
+                                hash_table.emplace(key, std::vector<size_t>(1, idx));
+                            } else {
+                                itr->second.push_back(idx);
+                            }
+#endif
                         } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
                             throw std::runtime_error("wrong type of field");
                         }
@@ -61,8 +88,14 @@ struct JoinAlgorithm {
                     [&](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
+#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
                             if (auto itr = hash_table.find(key); itr != nullptr) {
                                 for (auto left_idx: *itr) {
+#else
+                            // std::unordered_map
+                            if (auto itr = hash_table.find(key); itr != hash_table.end()) {
+                                for (auto left_idx: itr->second) {
+#endif
                                     auto&             left_record = left[left_idx];
                                     std::vector<Data> new_record;
                                     new_record.reserve(output_attrs.size());
@@ -93,7 +126,16 @@ struct JoinAlgorithm {
                     [&hash_table, idx = idx](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
+#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
                             hash_table.insert(key, idx);
+#else
+                            // std::unordered_map
+                            if (auto itr = hash_table.find(key); itr == hash_table.end()) {
+                                hash_table.emplace(key, std::vector<size_t>(1, idx));
+                            } else {
+                                itr->second.push_back(idx);
+                            }
+#endif
                         } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
                             throw std::runtime_error("wrong type of field");
                         }
@@ -110,8 +152,14 @@ struct JoinAlgorithm {
                     [&](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
+#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
                             if (auto itr = hash_table.find(key); itr != nullptr) {
                                 for (auto right_idx: *itr) {
+#else
+                            // std::unordered_map
+                            if (auto itr = hash_table.find(key); itr != hash_table.end()) {
+                                for (auto right_idx: itr->second) {
+#endif
                                     auto&             right_record = right[right_idx];
                                     std::vector<Data> new_record;
                                     new_record.reserve(output_attrs.size());

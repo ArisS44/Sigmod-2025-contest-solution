@@ -87,13 +87,23 @@ if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "ppc|powerpc|ppc64|ppc64le")
 endif()
 
 # Targets
+# Main executable with std::unordered_map (default, no special flags)
 add_executable(run ${SIGMODPC_SRC} tests/read_sql.cpp)
+
+# Hash table variants
+add_executable(run_cuckoo ${SIGMODPC_SRC} tests/read_sql.cpp)
+add_executable(run_robinhood ${SIGMODPC_SRC} tests/read_sql.cpp)
+add_executable(run_hopscotch ${SIGMODPC_SRC} tests/read_sql.cpp)
+
 add_executable(unit_tests ${SIGMODPC_SRC} tests/unit_tests.cpp)
 add_executable(build_database tests/build_database.cpp)
 
 # For all executables
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     target_compile_definitions(run PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_compile_definitions(run_cuckoo PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_compile_definitions(run_robinhood PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_compile_definitions(run_hopscotch PRIVATE _CRT_SECURE_NO_WARNINGS)
     target_compile_definitions(build_database PRIVATE _CRT_SECURE_NO_WARNINGS)
     target_compile_definitions(unit_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
@@ -109,19 +119,28 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
     target_include_directories(fast PRIVATE include)
 endif()
 
+# Configure run executables with different hash table implementations
 target_link_libraries(run PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser duckdb)
 target_compile_definitions(run PRIVATE TEAMOPT_USE_DUCKDB)
+target_include_directories(run PRIVATE include)
+
+target_link_libraries(run_cuckoo PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser duckdb)
+target_compile_definitions(run_cuckoo PRIVATE TEAMOPT_USE_DUCKDB USE_CUCKOO)
+target_include_directories(run_cuckoo PRIVATE include)
+
+target_link_libraries(run_robinhood PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser duckdb)
+target_compile_definitions(run_robinhood PRIVATE TEAMOPT_USE_DUCKDB USE_ROBINHOOD)
+target_include_directories(run_robinhood PRIVATE include)
+
+target_link_libraries(run_hopscotch PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser duckdb)
+target_compile_definitions(run_hopscotch PRIVATE TEAMOPT_USE_DUCKDB USE_HOPSCOTCH)
+target_include_directories(run_hopscotch PRIVATE include)
+
 target_link_libraries(build_database PRIVATE fmt duckdb)
 target_link_libraries(unit_tests PRIVATE re2 range-v3 fmt Catch2::Catch2WithMain)
 
-target_include_directories(run PRIVATE include)
 target_include_directories(build_database PRIVATE include)
 target_include_directories(unit_tests PRIVATE include)
-
-#add_executable(simple_RH_test simple_RH_test.cpp)
-#target_include_directories(simple_RH_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
-#target_compile_features(simple_RH_test PRIVATE cxx_std_20)
-#add_test(NAME simple_RH_test COMMAND test_robin_hood)
 
 # small target for only cuckoo tests (fast)
 add_executable(cuckoo_tests tests/cuckoo_unit_tests.cpp)
