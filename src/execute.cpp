@@ -4,6 +4,7 @@
 #include <chrono>
 #include <iostream>
 #include <iomanip>
+#include <HopscotchHash.hpp>
 
 namespace Contest {
 
@@ -31,7 +32,10 @@ struct JoinAlgorithm {
     template <class T>
     auto run() {
         namespace views = ranges::views;
-        std::unordered_map<T, std::vector<size_t>> hash_table;
+        
+        // Initialize hash table with size based on build side
+        size_t build_size = build_left ? left.size() : right.size();
+        Hopscotch<T> hash_table(build_size);
         
         auto insert_start = std::chrono::high_resolution_clock::now();
         if (build_left) {
@@ -40,28 +44,25 @@ struct JoinAlgorithm {
                     [&hash_table, idx = idx](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
-                            if (auto itr = hash_table.find(key); itr == hash_table.end()) {
-                                hash_table.emplace(key, std::vector<size_t>(1, idx));
-                            } else {
-                                itr->second.push_back(idx);
-                            }
+                            hash_table.insert(key, idx);
                         } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
                             throw std::runtime_error("wrong type of field");
                         }
                     },
                     record[left_col]);
             }
+
             auto insert_end = std::chrono::high_resolution_clock::now();
             total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
-            
             auto lookup_start = std::chrono::high_resolution_clock::now();
+
             for (auto& right_record: right) {
                 std::visit(
                     [&](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
-                            if (auto itr = hash_table.find(key); itr != hash_table.end()) {
-                                for (auto left_idx: itr->second) {
+                            if (auto itr = hash_table.find(key); itr != nullptr) {
+                                for (auto left_idx: *itr) {
                                     auto&             left_record = left[left_idx];
                                     std::vector<Data> new_record;
                                     new_record.reserve(output_attrs.size());
@@ -82,36 +83,35 @@ struct JoinAlgorithm {
                     },
                     right_record[right_col]);
             }
+
             auto lookup_end = std::chrono::high_resolution_clock::now();
             total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
+
         } else {
             for (auto&& [idx, record]: right | views::enumerate) {
                 std::visit(
                     [&hash_table, idx = idx](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
-                            if (auto itr = hash_table.find(key); itr == hash_table.end()) {
-                                hash_table.emplace(key, std::vector<size_t>(1, idx));
-                            } else {
-                                itr->second.push_back(idx);
-                            }
+                            hash_table.insert(key, idx);
                         } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
                             throw std::runtime_error("wrong type of field");
                         }
                     },
                     record[right_col]);
             }
+
             auto insert_end = std::chrono::high_resolution_clock::now();
             total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
-            
             auto lookup_start = std::chrono::high_resolution_clock::now();
+
             for (auto& left_record: left) {
                 std::visit(
                     [&](const auto& key) {
                         using Tk = std::decay_t<decltype(key)>;
                         if constexpr (std::is_same_v<Tk, T>) {
-                            if (auto itr = hash_table.find(key); itr != hash_table.end()) {
-                                for (auto right_idx: itr->second) {
+                            if (auto itr = hash_table.find(key); itr != nullptr) {
+                                for (auto right_idx: *itr) {
                                     auto&             right_record = right[right_idx];
                                     std::vector<Data> new_record;
                                     new_record.reserve(output_attrs.size());
@@ -212,6 +212,11 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
                    | ranges::to<std::vector<DataType>>();
     Table table{std::move(ret), std::move(ret_types)};
     
+    // Accumulate to global totals
+    global_insert_time_ns += total_insert_time_ns;
+    global_lookup_time_ns += total_lookup_time_ns;
+    query_count++;
+    
     // Print profiling results with nanosecond precision
     double insert_ms = total_insert_time_ns / 1000000.0;
     double lookup_ms = total_lookup_time_ns / 1000000.0;
@@ -227,7 +232,7 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
 }
 
 void* build_context() {
-    // Reset global counters at the start of benchmark
+    // Reset global counters at the start of each benchmark run
     global_insert_time_ns = 0;
     global_lookup_time_ns = 0;
     query_count = 0;
