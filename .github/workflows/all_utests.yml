@@ -1,0 +1,30 @@
+name: Hash Implementation Tests
+
+on:
+    push:
+        branches: [ main, cuckoo, robin-hood ]
+    pull_request:
+        branches: [ main, cuckoo, robin-hood ]
+
+jobs:
+    all-hash-tests:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            
+            - name: Install CMake and dependencies
+              run: |
+                sudo apt-get update
+                sudo apt-get install -y cmake build-essential
+
+            - name: Configure CMake
+              run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DRH_TESTING=ON
+
+            - name: Build all hash test targets
+              run: cmake --build build --target cuckoo_tests robin_hood_tests -j$(nproc)
+
+            - name: Run cuckoo tests
+              run: ./build/cuckoo_tests
+
+            - name: Run robin hood tests
+              run: ./build/robin_hood_tests

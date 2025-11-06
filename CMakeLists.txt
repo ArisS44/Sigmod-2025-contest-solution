@@ -118,6 +118,20 @@ target_include_directories(run PRIVATE include)
 target_include_directories(build_database PRIVATE include)
 target_include_directories(unit_tests PRIVATE include)
 
+#add_executable(simple_RH_test simple_RH_test.cpp)
+#target_include_directories(simple_RH_test PRIVATE ${PROJECT_SOURCE_DIR}/include)
+#target_compile_features(simple_RH_test PRIVATE cxx_std_20)
+#add_test(NAME simple_RH_test COMMAND test_robin_hood)
 
+# small target for only cuckoo tests (fast)
+add_executable(cuckoo_tests tests/cuckoo_unit_tests.cpp)
+target_link_libraries(cuckoo_tests PRIVATE Catch2::Catch2WithMain)
+target_include_directories(cuckoo_tests PRIVATE include)
 
+# Robin Hood tests target
+add_executable(robin_hood_tests tests/catch2_RH_test.cpp)
+target_link_libraries(robin_hood_tests PRIVATE Catch2::Catch2WithMain)
+target_include_directories(robin_hood_tests PRIVATE include)
 
+# Enable RH_TESTING flag for Robin Hood tests
+target_compile_definitions(robin_hood_tests PRIVATE RH_TESTING)
