@@ -154,3 +154,8 @@ target_include_directories(robin_hood_tests PRIVATE include)
 
 # Enable RH_TESTING flag for Robin Hood tests
 target_compile_definitions(robin_hood_tests PRIVATE RH_TESTING)
+
+# Hopscotch tests target
+add_executable(hopscotch_tests tests/hopscotch_unit_tests.cpp)
+target_link_libraries(hopscotch_tests PRIVATE Catch2::Catch2WithMain)
+target_include_directories(hopscotch_tests PRIVATE include)

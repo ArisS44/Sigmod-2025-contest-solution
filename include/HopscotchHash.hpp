@@ -16,9 +16,6 @@ class Hopscotch : public HashMultiMap<Key>{
         using bucket_value_type = typename HashMultiMap<Key>::bucket_value_type;
 
     private:
-
-        // Neighborhood size 
-        static constexpr uint32_t NEIGHBORHOOD_SIZE = 64;
         
         // Structure for each bucket in the hash table
         struct Bucket {
@@ -31,8 +28,10 @@ class Hopscotch : public HashMultiMap<Key>{
         // Creating the hashtable
         std::vector<Bucket> hashtable;
         size_t tsize = 0;
+        size_t capacity = 0;  // Current capacity of the table
         size_t mask = 0;
         float max_load = 0.4;
+        uint32_t H = 32;  // Neighborhood size
         bool rehashing = false;  // Flag to prevent recursive rehashing
     
     private:
@@ -67,6 +66,7 @@ class Hopscotch : public HashMultiMap<Key>{
             std::vector<Bucket> old = std::move(hashtable);
             // new hashtable initialization
             hashtable.assign(new_cap, Bucket{});
+            capacity = new_cap;
             mask = new_cap - 1;
             tsize = 0;
 
@@ -103,12 +103,12 @@ class Hopscotch : public HashMultiMap<Key>{
         }
 
         // Displacement algorithm: slides the empty slot closer to 'home' by displacing items
-        // until there is an empty slot in home's neighborhood [home, home + NEIGHBORHOOD_SIZE)]
+        // until there is an empty slot in home's neighborhood [home, home + H)]
         // Returns the offset of the free spot in home's neighborhood, or nullopt if failed
         std::optional<uint32_t> displace_items_for_home(size_t home) {
         
             // find first free bucket after home's neighborhood
-            size_t free_bucket = (home + NEIGHBORHOOD_SIZE) & mask;
+            size_t free_bucket = (home + H) & mask;
             for (size_t dist = 0; dist < hashtable.size(); ++dist) {
                 if (!hashtable[free_bucket].occupied) {
                     break;
@@ -130,14 +130,14 @@ class Hopscotch : public HashMultiMap<Key>{
                 size_t free_dist = (free_bucket >= home) ? 
                     (free_bucket - home) : (hashtable.size() - home + free_bucket);
                 
-                if (free_dist < NEIGHBORHOOD_SIZE) { // free_bucket is now in home's neighborhood, return its offset
+                if (free_dist < H) { // free_bucket is now in home's neighborhood, return its offset
                     return static_cast<uint32_t>(free_dist);
                 }
 
                 // Search backwards from free_bucket for an item to displace
                 // Look for a bucket (candidate) whose item can move to free_bucket
                 bool found = false;
-                for (uint32_t move_dist = NEIGHBORHOOD_SIZE - 1; move_dist > 0; --move_dist) {
+                for (uint32_t move_dist = H - 1; move_dist > 0; --move_dist) {
 
                     // candidate = free_bucket - move_dist (with wraparound)
                     size_t candidate = (free_bucket + hashtable.size() - move_dist) & mask;
@@ -154,7 +154,7 @@ class Hopscotch : public HashMultiMap<Key>{
                         
                         // Update hop_info bitmap for candidate (the item's home bucket)
                         hashtable[candidate].hop_info &= ~(1ULL << move_dist);     // Clear old position bit
-                        hashtable[candidate].hop_info |= (1ULL << (NEIGHBORHOOD_SIZE - 1)); // Set new position bit at max distance
+                        hashtable[candidate].hop_info |= (1ULL << (H - 1)); // Set new position bit at max distance
                         
                         // The vacated position (move_from) is now our new empty slot
                         free_bucket = move_from;
@@ -176,9 +176,15 @@ class Hopscotch : public HashMultiMap<Key>{
     public:
         
     // Constructor 
-        explicit Hopscotch(size_t size = 1024, float max_ld = 0.4f) : max_load(max_ld) {
+        explicit Hopscotch(size_t size = 1024, float max_ld = 0.4f, uint32_t neighborhood_size = 64) 
+            : max_load(max_ld), H(neighborhood_size) {
+            // Validate neighborhood size (must be <= 64 for uint64_t bitmap)
+            if (H > 64 || H == 0) {
+                throw std::invalid_argument("Neighborhood size H must be between 1 and 64");
+            }
             size_t cap = next_pow(size);
             hashtable.assign(cap, Bucket{});
+            capacity = cap;
             mask = cap - 1;
             rehashing = false;
         }
@@ -244,7 +250,7 @@ class Hopscotch : public HashMultiMap<Key>{
             }
 
             // Try to find free spot in neighborhood
-            for (uint32_t offset = 0; offset < NEIGHBORHOOD_SIZE; ++offset) {
+            for (uint32_t offset = 0; offset < H; ++offset) {
                 size_t idx = (home + offset) & mask;
                 // add key-value to the free spot and update home's hop_info bitmap
                 if (!hashtable[idx].occupied) {
@@ -273,6 +279,10 @@ class Hopscotch : public HashMultiMap<Key>{
 
         size_t size() const{
             return tsize;
+        }
+
+        size_t get_capacity() const{
+            return capacity;
         }
 
 };
