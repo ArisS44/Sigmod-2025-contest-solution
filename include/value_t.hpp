@@ -134,6 +134,9 @@ class value_t {
         // Function to materialize VARCHAR value from reference
         std::string materialize(const ColumnarTable& table) const;
 
+        std::vector<std::vector<value_t>> copy_scan(const ColumnarTable &table,
+    const std::vector<std::tuple<size_t,DataType>>& output_attrs, size_t table_id) const;
+
         // Bitmap utility function (from build_table.cpp)
         inline bool get_bitmap(const uint8_t* bitmap, uint16_t idx) const {
             auto byte_idx = idx / 8;
