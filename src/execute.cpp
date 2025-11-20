@@ -4,6 +4,8 @@
 #include <chrono>
 #include <iostream>
 #include <iomanip>
+#include "value_t.hpp"
+#include "scan_late_mat.hpp"
 
 // Include the appropriate hash table implementation based on compile-time flags
 #if defined(USE_CUCKOO)
@@ -16,7 +18,7 @@
 
 namespace Contest {
 
-using ExecuteResult = std::vector<std::vector<Data>>;
+using ExecuteResult = std::vector<std::vector<value_t>>;
 
 ExecuteResult execute_impl(const Plan& plan, size_t node_idx);
 
@@ -45,24 +47,24 @@ struct JoinAlgorithm {
         size_t build_size = build_left ? left.size() : right.size();
         
 #if defined(USE_CUCKOO)
-        Cuckoo<T> hash_table(build_size);
+        Cuckoo<int32_t> hash_table(build_size);
 #elif defined(USE_ROBINHOOD)
-        RobinHood<T> hash_table(build_size);
+        RobinHood<int32_t> hash_table(build_size);
 #elif defined(USE_HOPSCOTCH)
-        Hopscotch<T> hash_table(build_size);
+        Hopscotch<int32_t> hash_table(build_size);
 #else
         // Default: std::unordered_map
-        std::unordered_map<T, std::vector<size_t>> hash_table;
+        std::unordered_map<int32_t std::vector<size_t>> hash_table;
 #endif
         
         auto insert_start = std::chrono::high_resolution_clock::now();
         if (build_left) {
             for (auto&& [idx, record]: left | views::enumerate) {
-                std::visit(
-                    [&hash_table, idx = idx](const auto& key) {
-                        using Tk = std::decay_t<decltype(key)>;
-                        if constexpr (std::is_same_v<Tk, T>) {
-#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
+                const auto& key_value = record[left_col];
+
+                if(key_value.is_int32()){
+                    int32_t key = key_value.to_int32();
+if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
                             hash_table.insert(key, idx);
 #else
                             // std::unordered_map
@@ -72,11 +74,8 @@ struct JoinAlgorithm {
                                 itr->second.push_back(idx);
                             }
 #endif
-                        } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
-                            throw std::runtime_error("wrong type of field");
-                        }
-                    },
-                    record[left_col]);
+                }
+                //skip nulls
             }
 
             auto insert_end = std::chrono::high_resolution_clock::now();
@@ -84,12 +83,11 @@ struct JoinAlgorithm {
             auto lookup_start = std::chrono::high_resolution_clock::now();
 
             for (auto& right_record: right) {
-                std::visit(
-                    [&](const auto& key) {
-                        using Tk = std::decay_t<decltype(key)>;
-                        if constexpr (std::is_same_v<Tk, T>) {
+                const auto& key_value = right_record[right_col];
+                if(key_value.is_int32()){
+                    int32_t key = key_value.to_int32();
 #if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
-                            if (auto itr = hash_table.find(key); itr != nullptr) {
+                        if (auto itr = hash_table.find(key); itr != nullptr) {
                                 for (auto left_idx: *itr) {
 #else
                             // std::unordered_map
@@ -97,7 +95,7 @@ struct JoinAlgorithm {
                                 for (auto left_idx: itr->second) {
 #endif
                                     auto&             left_record = left[left_idx];
-                                    std::vector<Data> new_record;
+                                    std::vector<value_t> new_record;
                                     new_record.reserve(output_attrs.size());
                                     for (auto [col_idx, _]: output_attrs) {
                                         if (col_idx < left_record.size()) {
@@ -110,22 +108,20 @@ struct JoinAlgorithm {
                                     results.emplace_back(std::move(new_record));
                                 }
                             }
-                        } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
-                            throw std::runtime_error("wrong type of field");
-                        }
-                    },
-                    right_record[right_col]);
-            }
+                        } 
+                     }
+                
 
             auto lookup_end = std::chrono::high_resolution_clock::now();
             total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
 
         } else {
             for (auto&& [idx, record]: right | views::enumerate) {
-                std::visit(
-                    [&hash_table, idx = idx](const auto& key) {
-                        using Tk = std::decay_t<decltype(key)>;
-                        if constexpr (std::is_same_v<Tk, T>) {
+                const auto& key_value = record[right_col];
+
+                if(key_value.is_int32()){
+                    int32_t key = key_value.to_int32();
+                
 #if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
                             hash_table.insert(key, idx);
 #else
@@ -136,11 +132,8 @@ struct JoinAlgorithm {
                                 itr->second.push_back(idx);
                             }
 #endif
-                        } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
-                            throw std::runtime_error("wrong type of field");
-                        }
-                    },
-                    record[right_col]);
+
+                }
             }
 
             auto insert_end = std::chrono::high_resolution_clock::now();
@@ -148,10 +141,9 @@ struct JoinAlgorithm {
             auto lookup_start = std::chrono::high_resolution_clock::now();
 
             for (auto& left_record: left) {
-                std::visit(
-                    [&](const auto& key) {
-                        using Tk = std::decay_t<decltype(key)>;
-                        if constexpr (std::is_same_v<Tk, T>) {
+                const& auto key_value = left_record[left_col];
+                if(key_value.is_int32()){
+                    int32_t key = key_value.to_int32();
 #if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
                             if (auto itr = hash_table.find(key); itr != nullptr) {
                                 for (auto right_idx: *itr) {
@@ -161,7 +153,7 @@ struct JoinAlgorithm {
                                 for (auto right_idx: itr->second) {
 #endif
                                     auto&             right_record = right[right_idx];
-                                    std::vector<Data> new_record;
+                                    std::vector<value_t> new_record;
                                     new_record.reserve(output_attrs.size());
                                     for (auto [col_idx, _]: output_attrs) {
                                         if (col_idx < left_record.size()) {
@@ -174,11 +166,8 @@ struct JoinAlgorithm {
                                     results.emplace_back(std::move(new_record));
                                 }
                             }
-                        } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
-                            throw std::runtime_error("wrong type of field");
                         }
-                    },
-                    left_record[left_col]);
+                    
             }
             auto lookup_end = std::chrono::high_resolution_clock::now();
             total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
@@ -197,7 +186,7 @@ ExecuteResult execute_hash_join(const Plan&          plan,
     auto&                          right_types = right_node.output_attrs;
     auto                           left        = execute_impl(plan, left_idx);
     auto                           right       = execute_impl(plan, right_idx);
-    std::vector<std::vector<Data>> results;
+    std::vector<std::vector<value_t>> results;
 
     JoinAlgorithm join_algorithm{.build_left = join.build_left,
         .left                                = left,
@@ -206,7 +195,9 @@ ExecuteResult execute_hash_join(const Plan&          plan,
         .left_col                            = join.left_attr,
         .right_col                           = join.right_attr,
         .output_attrs                        = output_attrs};
-    if (join.build_left) {
+
+    join_algorithm.run<int32_t>();
+    /*if (join.build_left) {
         switch (std::get<1>(left_types[join.left_attr])) {
         case DataType::INT32:   join_algorithm.run<int32_t>(); break;
         case DataType::INT64:   join_algorithm.run<int64_t>(); break;
@@ -220,7 +211,7 @@ ExecuteResult execute_hash_join(const Plan&          plan,
         case DataType::FP64:    join_algorithm.run<double>(); break;
         case DataType::VARCHAR: join_algorithm.run<std::string>(); break;
         }
-    }
+    }*/
 
     return results;
 }
@@ -230,7 +221,7 @@ ExecuteResult execute_scan(const Plan&               plan,
     const std::vector<std::tuple<size_t, DataType>>& output_attrs) {
     auto                           table_id = scan.base_table_id;
     auto&                          input    = plan.inputs[table_id];
-    return Table::copy_scan(input, output_attrs);
+    return copy_scan_lm(input, output_attrs,table_id);
 }
 
 ExecuteResult execute_impl(const Plan& plan, size_t node_idx) {
