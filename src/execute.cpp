@@ -6,19 +6,15 @@
 #include <iomanip>
 #include "value_t.hpp"
 #include "scan_late_mat.hpp"
+#include <range/v3/all.hpp>
 
 // Include the appropriate hash table implementation based on compile-time flags
-#if defined(USE_CUCKOO)
-    #include <CuckooHash.hpp>
-#elif defined(USE_ROBINHOOD)
-    #include <RobinHoodHash.hpp>
-#elif defined(USE_HOPSCOTCH)
-    #include <HopscotchHash.hpp>
-#endif
+
+#include <RobinHoodHash.hpp>
 
 namespace Contest {
 
-using ExecuteResult = std::vector<std::vector<value_t>>;
+using ExecuteResult = std::vector<std::vector<value_t>>;//now is value_t as instructed
 
 ExecuteResult execute_impl(const Plan& plan, size_t node_idx);
 
@@ -46,38 +42,17 @@ struct JoinAlgorithm {
         // Initialize hash table with size based on build side
         size_t build_size = build_left ? left.size() : right.size();
         
-#if defined(USE_CUCKOO)
-        Cuckoo<int32_t> hash_table(build_size);
-#elif defined(USE_ROBINHOOD)
+        //building on int32, since we either have: INT32 or VARCHAR refs.
         RobinHood<int32_t> hash_table(build_size);
-#elif defined(USE_HOPSCOTCH)
-        Hopscotch<int32_t> hash_table(build_size);
-#else
-        // Default: std::unordered_map
-        std::unordered_map<int32_t std::vector<size_t>> hash_table;
-#endif
-        
         auto insert_start = std::chrono::high_resolution_clock::now();
         if (build_left) {
             for (auto&& [idx, record]: left | views::enumerate) {
                 const auto& key_value = record[left_col];
-
                 if(key_value.is_int32()){
                     int32_t key = key_value.to_int32();
-if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
-                            hash_table.insert(key, idx);
-#else
-                            // std::unordered_map
-                            if (auto itr = hash_table.find(key); itr == hash_table.end()) {
-                                hash_table.emplace(key, std::vector<size_t>(1, idx));
-                            } else {
-                                itr->second.push_back(idx);
-                            }
-#endif
+                        hash_table.insert(key, idx);
                 }
-                //skip nulls
             }
-
             auto insert_end = std::chrono::high_resolution_clock::now();
             total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
             auto lookup_start = std::chrono::high_resolution_clock::now();
@@ -85,53 +60,33 @@ if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
             for (auto& right_record: right) {
                 const auto& key_value = right_record[right_col];
                 if(key_value.is_int32()){
-                    int32_t key = key_value.to_int32();
-#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
-                        if (auto itr = hash_table.find(key); itr != nullptr) {
-                                for (auto left_idx: *itr) {
-#else
-                            // std::unordered_map
-                            if (auto itr = hash_table.find(key); itr != hash_table.end()) {
-                                for (auto left_idx: itr->second) {
-#endif
-                                    auto&             left_record = left[left_idx];
-                                    std::vector<value_t> new_record;
-                                    new_record.reserve(output_attrs.size());
-                                    for (auto [col_idx, _]: output_attrs) {
-                                        if (col_idx < left_record.size()) {
-                                            new_record.emplace_back(left_record[col_idx]);
-                                        } else {
-                                            new_record.emplace_back(
-                                                right_record[col_idx - left_record.size()]);
-                                        }
-                                    }
-                                    results.emplace_back(std::move(new_record));
+                int32_t key = key_value.to_int32();
+                    if (auto itr = hash_table.find(key); itr != nullptr) {
+                        for (auto left_idx: *itr) {
+                            auto&             left_record = left[left_idx];
+                            std::vector<value_t> new_record;
+                            new_record.reserve(output_attrs.size());
+                            for (auto [col_idx, _]: output_attrs) {
+                                if (col_idx < left_record.size()) {
+                                    new_record.emplace_back(left_record[col_idx]);
+                                } else {
+                                    new_record.emplace_back(
+                                    right_record[col_idx - left_record.size()]);
                                 }
                             }
-                        } 
-                     }
-                
-
+                            results.emplace_back(std::move(new_record));
+                            }
+                    }
+                } 
+            }
             auto lookup_end = std::chrono::high_resolution_clock::now();
             total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
-
         } else {
             for (auto&& [idx, record]: right | views::enumerate) {
                 const auto& key_value = record[right_col];
-
                 if(key_value.is_int32()){
                     int32_t key = key_value.to_int32();
-                
-#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
-                            hash_table.insert(key, idx);
-#else
-                            // std::unordered_map
-                            if (auto itr = hash_table.find(key); itr == hash_table.end()) {
-                                hash_table.emplace(key, std::vector<size_t>(1, idx));
-                            } else {
-                                itr->second.push_back(idx);
-                            }
-#endif
+                    hash_table.insert(key, idx);
 
                 }
             }
@@ -141,33 +96,26 @@ if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
             auto lookup_start = std::chrono::high_resolution_clock::now();
 
             for (auto& left_record: left) {
-                const& auto key_value = left_record[left_col];
+                const auto& key_value = left_record[left_col];
                 if(key_value.is_int32()){
                     int32_t key = key_value.to_int32();
-#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
-                            if (auto itr = hash_table.find(key); itr != nullptr) {
-                                for (auto right_idx: *itr) {
-#else
-                            // std::unordered_map
-                            if (auto itr = hash_table.find(key); itr != hash_table.end()) {
-                                for (auto right_idx: itr->second) {
-#endif
-                                    auto&             right_record = right[right_idx];
-                                    std::vector<value_t> new_record;
-                                    new_record.reserve(output_attrs.size());
-                                    for (auto [col_idx, _]: output_attrs) {
-                                        if (col_idx < left_record.size()) {
-                                            new_record.emplace_back(left_record[col_idx]);
-                                        } else {
-                                            new_record.emplace_back(
-                                                right_record[col_idx - left_record.size()]);
-                                        }
-                                    }
-                                    results.emplace_back(std::move(new_record));
+                    if (auto itr = hash_table.find(key); itr != nullptr) {
+                        for (auto right_idx: *itr) {
+                            auto&             right_record = right[right_idx];
+                            std::vector<value_t> new_record;
+                            new_record.reserve(output_attrs.size());
+                            for (auto [col_idx, _]: output_attrs) {
+                                if (col_idx < left_record.size()) {
+                                    new_record.emplace_back(left_record[col_idx]);
+                                } else {
+                                    new_record.emplace_back(
+                                    right_record[col_idx - left_record.size()]);
                                 }
                             }
+                            results.emplace_back(std::move(new_record));
                         }
-                    
+                    }
+                }      
             }
             auto lookup_end = std::chrono::high_resolution_clock::now();
             total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
@@ -196,22 +144,8 @@ ExecuteResult execute_hash_join(const Plan&          plan,
         .right_col                           = join.right_attr,
         .output_attrs                        = output_attrs};
 
+    //no need for switch, we always join on int32 now.
     join_algorithm.run<int32_t>();
-    /*if (join.build_left) {
-        switch (std::get<1>(left_types[join.left_attr])) {
-        case DataType::INT32:   join_algorithm.run<int32_t>(); break;
-        case DataType::INT64:   join_algorithm.run<int64_t>(); break;
-        case DataType::FP64:    join_algorithm.run<double>(); break;
-        case DataType::VARCHAR: join_algorithm.run<std::string>(); break;
-        }
-    } else {
-        switch (std::get<1>(right_types[join.right_attr])) {
-        case DataType::INT32:   join_algorithm.run<int32_t>(); break;
-        case DataType::INT64:   join_algorithm.run<int64_t>(); break;
-        case DataType::FP64:    join_algorithm.run<double>(); break;
-        case DataType::VARCHAR: join_algorithm.run<std::string>(); break;
-        }
-    }*/
 
     return results;
 }
@@ -221,6 +155,7 @@ ExecuteResult execute_scan(const Plan&               plan,
     const std::vector<std::tuple<size_t, DataType>>& output_attrs) {
     auto                           table_id = scan.base_table_id;
     auto&                          input    = plan.inputs[table_id];
+    //new copy_scan from scan_late_mat.cpp
     return copy_scan_lm(input, output_attrs,table_id);
 }
 
@@ -246,10 +181,37 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     total_lookup_time_ns = 0;
     
     auto ret        = execute_impl(plan, plan.root);
+
+    //converting value_t back to Data for root join
+    std::vector<std::vector<Data>> data_rows;
+    data_rows.reserve(ret.size());
+
+    //parse the row and put it all in a Data vector.
+    for(const auto& row : ret){
+        std::vector<Data> data_row;
+        data_row.reserve(row.size());
+
+        for(const auto& val : row){
+            if(val.is_null()){
+                data_row.emplace_back(std::monostate{});
+            }else if(val.is_int32()){
+                //adding INT32 as is
+                data_row.emplace_back(val.to_int32());
+            }else if(val.is_varchar_ref()){
+                //materialize VARCHAR,
+                auto table_id = val.get_table_id();
+                auto str = val.materialize(plan.inputs[table_id]);
+                data_row.emplace_back(std::move(str));
+            }
+        }
+        data_rows.emplace_back(std::move(data_row));
+    }
+
+
     auto ret_types  = plan.nodes[plan.root].output_attrs
                    | views::transform([](const auto& v) { return std::get<1>(v); })
                    | ranges::to<std::vector<DataType>>();
-    Table table{std::move(ret), std::move(ret_types)};
+    Table table{std::move(data_rows), std::move(ret_types)};
     
     // Accumulate to global totals
     global_insert_time_ns += total_insert_time_ns;

@@ -3,6 +3,7 @@
 #include "scan_late_mat.hpp"
 #include <ranges>
 #include <inner_column.h>
+#include <range/v3/all.hpp>
 
 // Bitmap utility function (from build_table.cpp)
 inline bool get_bitmap(const uint8_t* bitmap, uint16_t idx) {
@@ -13,7 +14,7 @@ inline bool get_bitmap(const uint8_t* bitmap, uint16_t idx) {
 
 std::vector<std::vector<value_t>> copy_scan_lm(const ColumnarTable &table,
     const std::vector<std::tuple<size_t,DataType>>& output_attrs, size_t table_id){
-        namespace views = std::ranges::views;
+        namespace views = ranges::views;
         
         // Type changed to value_t
         std::vector<std::vector<value_t>> results(table.num_rows,std::vector<value_t>(output_attrs.size()));
