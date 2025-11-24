@@ -82,6 +82,7 @@ struct JoinAlgorithm {
             auto lookup_end = std::chrono::high_resolution_clock::now();
             total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
         } else {
+
             for (auto&& [idx, record]: right | views::enumerate) {
                 const auto& key_value = record[right_col];
                 if(key_value.is_int32()){
@@ -182,16 +183,23 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     
     auto ret        = execute_impl(plan, plan.root);
 
+    // Get output types FIRST
+    auto ret_types = plan.nodes[plan.root].output_attrs
+                   | views::transform([](const auto& v) { return std::get<1>(v); })
+                   | ranges::to<std::vector<DataType>>();
+    
     //converting value_t back to Data for root join
     std::vector<std::vector<Data>> data_rows;
     data_rows.reserve(ret.size());
 
     //parse the row and put it all in a Data vector.
-    for(const auto& row : ret){
+    for(const auto& row: ret){
         std::vector<Data> data_row;
-        data_row.reserve(row.size());
+        data_row.reserve(ret_types.size());
 
-        for(const auto& val : row){
+        for(size_t col_idx = 0; col_idx < ret_types.size(); ++col_idx){
+            const auto& val = row[col_idx];
+
             if(val.is_null()){
                 data_row.emplace_back(std::monostate{});
             }else if(val.is_int32()){
@@ -207,10 +215,6 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
         data_rows.emplace_back(std::move(data_row));
     }
 
-
-    auto ret_types  = plan.nodes[plan.root].output_attrs
-                   | views::transform([](const auto& v) { return std::get<1>(v); })
-                   | ranges::to<std::vector<DataType>>();
     Table table{std::move(data_rows), std::move(ret_types)};
     
     // Accumulate to global totals
@@ -224,10 +228,6 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     std::cerr << "\n[PROFILING] Insert: " << std::fixed << std::setprecision(3) << insert_ms 
               << " ms | Lookup: " << lookup_ms << " ms\n" << std::endl;
     
-    // Accumulate global totals
-    global_insert_time_ns += total_insert_time_ns;
-    global_lookup_time_ns += total_lookup_time_ns;
-    query_count++;
     
     return table.to_columnar();
 }
