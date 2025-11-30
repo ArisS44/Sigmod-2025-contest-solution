@@ -8,7 +8,66 @@
 #include <plan.h>  //For ColumnarTable.
 #include <inner_column.h>
 
-        // Bitmap utility function (from build_table.cpp)
+
+
+/// Constructors ///
+
+value_t::value_t() {
+    data_bits = TAG_NULL;
+}
+
+value_t::value_t(int32_t value) {
+    data_bits = static_cast<uint64_t>(value) | TAG_INT32;
+}
+
+value_t::value_t(uint32_t table_id, uint32_t col_id, uint32_t page_id, uint32_t offset) {
+    data_bits = TAG_VARCHAR
+            | ((uint64_t)offset   & OFFSET_MASK)
+            | ((uint64_t)page_id  & PAGE_MASK)  << OFFSET_BITS
+            | ((uint64_t)col_id   & COL_MASK)   << (OFFSET_BITS + PAGE_BITS)
+            | ((uint64_t)table_id & TABLE_MASK) << (OFFSET_BITS + PAGE_BITS + COL_BITS);       
+}
+
+/// Type checks ///
+bool value_t::is_int32() const {
+    return (data_bits & MASK_TAG) == TAG_INT32;
+}
+
+bool value_t::is_varchar_ref() const {
+    return (data_bits & MASK_TAG) == TAG_VARCHAR;
+}
+
+bool value_t::is_null() const {
+    return (data_bits & MASK_TAG) == TAG_NULL;
+}
+
+/// Getters ///
+
+int32_t value_t::get_int32() const {
+    return static_cast<int32_t>(data_bits & ~MASK_TAG); // Clear the tag bits
+}
+
+uint32_t value_t::get_table_id() const {
+    uint64_t packed = data_bits & ~MASK_TAG;
+    return static_cast<uint32_t>((packed >> (OFFSET_BITS + PAGE_BITS + COL_BITS)) & TABLE_MASK);
+}
+
+uint32_t value_t::get_col_id() const {
+    uint64_t packed = data_bits & ~MASK_TAG;
+    return static_cast<uint32_t>((packed >> (OFFSET_BITS + PAGE_BITS)) & COL_MASK);
+}
+
+uint32_t value_t::get_page_id() const {
+    uint64_t packed = data_bits & ~MASK_TAG;
+    return static_cast<uint32_t>((packed >> OFFSET_BITS) & PAGE_MASK);
+}
+
+uint32_t value_t::get_offset() const {
+    uint64_t packed = data_bits & ~MASK_TAG;
+    return static_cast<uint32_t>(packed & OFFSET_MASK);
+}
+
+// Bitmap utility function (from build_table.cpp)
 inline bool get_bitmap(const uint8_t* bitmap, uint16_t idx) {
     auto byte_idx = idx / 8;
     auto bit      = idx % 8;
@@ -18,33 +77,15 @@ inline bool get_bitmap(const uint8_t* bitmap, uint16_t idx) {
 // Materialize VARCHAR values from references
 std::string value_t::materialize(const ColumnarTable& table) const {
 
-    // Check if this is a VARCHAR ref
-    if (!is_varchar_ref()) {
-        throw std::runtime_error("Cannot materialize non-VARCHAR value");
-    }
-
     // Unpacking the 64-bit representation
     // This tell us where the string is located in columnar table
     uint32_t col_id  = get_col_id();
     uint32_t page_id = get_page_id();
     uint32_t offset  = get_offset();
 
-    // Validate bounds to avoid crashes or wrong data access
-    if (col_id >= table.columns.size()) {
-        throw std::out_of_range("Column ID out of range during late materialization");
-    }
 
     const auto& column = table.columns[col_id]; // Get the relevant column
 
-    // Sanity check for VARCHAR column type
-    if (column.type != DataType::VARCHAR) {
-        throw std::runtime_error("Column type not VARCHAR during late materialization");
-    }
-
-    // Validate page index bounds
-    if (page_id >= column.pages.size()) {
-        throw std::runtime_error("Page index out of bounds during late materialization");
-    }
 
     // Access page data (PAGE_SIZE is 8192 bytes)
     const std::byte* page_data = column.pages[page_id]->data;
@@ -97,11 +138,6 @@ std::string value_t::materialize(const ColumnarTable& table) const {
     // Take the bitmap at the end of the page for null checks
     const uint8_t* bitmap = reinterpret_cast<const uint8_t*>(page_data + PAGE_SIZE - (num_rows + 7) / 8);
 
-    // Validate that offset is within page bounds (row_index > num_rows)
-    if (offset >= num_rows) {
-        throw std::out_of_range("Offset out of bounds during late materialization");
-    }
-
     // Check if the value at the given offset is null
     // This should not happen if scans are correct (safety check)
     if (!get_bitmap(bitmap, offset)) {return "";} 
@@ -112,11 +148,6 @@ std::string value_t::materialize(const ColumnarTable& table) const {
         if (get_bitmap(bitmap, i)) {
             not_null_idx++;
         }
-    }
-
-    // Validate not-null index
-    if (not_null_idx >= num_not_null) {
-        throw std::out_of_range("Not-null index out of bounds during late materialization");
     }
 
     // Extract string using offsets

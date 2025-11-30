@@ -49,7 +49,7 @@ struct JoinAlgorithm {
             for (auto&& [idx, record]: left | views::enumerate) {
                 const auto& key_value = record[left_col];
                 if(key_value.is_int32()){
-                    int32_t key = key_value.to_int32();
+                    int32_t key = key_value.get_int32();
                         hash_table.insert(key, idx);
                 }
             }
@@ -60,7 +60,7 @@ struct JoinAlgorithm {
             for (auto& right_record: right) {
                 const auto& key_value = right_record[right_col];
                 if(key_value.is_int32()){
-                int32_t key = key_value.to_int32();
+                int32_t key = key_value.get_int32();
                     if (auto itr = hash_table.find(key); itr != nullptr) {
                         for (auto left_idx: *itr) {
                             auto&             left_record = left[left_idx];
@@ -86,7 +86,7 @@ struct JoinAlgorithm {
             for (auto&& [idx, record]: right | views::enumerate) {
                 const auto& key_value = record[right_col];
                 if(key_value.is_int32()){
-                    int32_t key = key_value.to_int32();
+                    int32_t key = key_value.get_int32();
                     hash_table.insert(key, idx);
 
                 }
@@ -99,7 +99,7 @@ struct JoinAlgorithm {
             for (auto& left_record: left) {
                 const auto& key_value = left_record[left_col];
                 if(key_value.is_int32()){
-                    int32_t key = key_value.to_int32();
+                    int32_t key = key_value.get_int32();
                     if (auto itr = hash_table.find(key); itr != nullptr) {
                         for (auto right_idx: *itr) {
                             auto&             right_record = right[right_idx];
@@ -204,7 +204,7 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
                 data_row.emplace_back(std::monostate{});
             }else if(val.is_int32()){
                 //adding INT32 as is
-                data_row.emplace_back(val.to_int32());
+                data_row.emplace_back(val.get_int32());
             }else if(val.is_varchar_ref()){
                 //materialize VARCHAR,
                 auto table_id = val.get_table_id();

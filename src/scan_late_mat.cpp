@@ -37,9 +37,9 @@ std::vector<std::vector<value_t>> copy_scan_lm(const ColumnarTable &table,
                             for(uint16_t i = 0; i < num_rows ; ++i){
                                 if(get_bitmap(bitmap, i)){
                                     auto value = data_begin[data_idx++]; 
-                                    results[row_idx++][column_idx] = value_t::from_int32(value);
+                                    results[row_idx++][column_idx] = value_t(value);
                                 }else{
-                                    results[row_idx++][column_idx] = value_t::from_null();
+                                    results[row_idx++][column_idx] = value_t();
                                 }
                             }
                             break;
@@ -50,7 +50,7 @@ std::vector<std::vector<value_t>> copy_scan_lm(const ColumnarTable &table,
                             if(num_rows == 0xffff){
                                 // Long string start, create ref
                                 // offset is 0 since whole page is one string
-                                value_t ref = value_t::from_varchar_ref(table_id,in_col_idx,page_idx,0);
+                                value_t ref = value_t(table_id,in_col_idx,page_idx,0);
                                 results[row_idx++][column_idx] = ref;
                             }else if(num_rows == 0xfffe){
                                 // Skip continuation page - no new rows, handled in materialize()
@@ -64,10 +64,10 @@ std::vector<std::vector<value_t>> copy_scan_lm(const ColumnarTable &table,
                                     if(get_bitmap(bitmap, i)){
 
                                         // Store 64-bit pack instead of full string
-                                        value_t ref = value_t::from_varchar_ref(table_id, in_col_idx,page_idx, i);
+                                        value_t ref = value_t(table_id, in_col_idx,page_idx, i);
                                         results[row_idx++][column_idx] = ref;
                                     }else{
-                                        results[row_idx++][column_idx] = value_t::from_null();
+                                        results[row_idx++][column_idx] = value_t();
                                     }
                                 }
                             }
