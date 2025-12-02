@@ -181,55 +181,20 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     total_insert_time_ns = 0;
     total_lookup_time_ns = 0;
     
-    auto ret        = execute_impl(plan, plan.root);
+    auto ret        = execute_impl(plan, plan.root);     // vector<vector<value_t>> results
 
-    // Get output types FIRST
-    auto ret_types = plan.nodes[plan.root].output_attrs
-                   | views::transform([](const auto& v) { return std::get<1>(v); })
-                   | ranges::to<std::vector<DataType>>();
-    
-    //converting value_t back to Data for root join
-    std::vector<std::vector<Data>> data_rows;
-    data_rows.reserve(ret.size());
-
-    //parse the row and put it all in a Data vector.
-    for(const auto& row: ret){
-        std::vector<Data> data_row;
-        data_row.reserve(ret_types.size());
-
-        for(size_t col_idx = 0; col_idx < ret_types.size(); ++col_idx){
-            const auto& val = row[col_idx];
-
-            if(val.is_null()){
-                data_row.emplace_back(std::monostate{});
-            }else if(val.is_int32()){
-                //adding INT32 as is
-                data_row.emplace_back(val.get_int32());
-            }else if(val.is_varchar_ref()){
-                //materialize VARCHAR,
-                auto table_id = val.get_table_id();
-                auto str = val.materialize(plan.inputs[table_id]);
-                data_row.emplace_back(std::move(str));
-            }
-        }
-        data_rows.emplace_back(std::move(data_row));
-    }
-
-    Table table{std::move(data_rows), std::move(ret_types)};
-    
-    // Accumulate to global totals
-    global_insert_time_ns += total_insert_time_ns;
-    global_lookup_time_ns += total_lookup_time_ns;
-    query_count++;
-    
     // Print profiling results with nanosecond precision
     double insert_ms = total_insert_time_ns / 1000000.0;
     double lookup_ms = total_lookup_time_ns / 1000000.0;
     std::cerr << "\n[PROFILING] Insert: " << std::fixed << std::setprecision(3) << insert_ms 
               << " ms | Lookup: " << lookup_ms << " ms\n" << std::endl;
+
+    // Get output types 
+    auto ret_types = plan.nodes[plan.root].output_attrs
+                   | views::transform([](const auto& v) { return std::get<1>(v); })
+                   | ranges::to<std::vector<DataType>>();
     
-    
-    return table.to_columnar();
+    return valuet_to_columnar(ret, ret_types, plan.inputs);  // direct transformation from row-based vector<vector<value_t>> to ColumnarTable
 }
 
 void* build_context() {
