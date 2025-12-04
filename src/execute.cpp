@@ -4,8 +4,10 @@
 #include <chrono>
 #include <iostream>
 #include <iomanip>
+#include "column_t.hpp"
 #include "value_t.hpp"
 #include "scan_late_mat.hpp"
+#include "valuet_to_columnar.hpp"
 #include <range/v3/all.hpp>
 
 // Include the appropriate hash table implementation based on compile-time flags
@@ -14,7 +16,7 @@
 
 namespace Contest {
 
-using ExecuteResult = std::vector<std::vector<value_t>>;//now is value_t as instructed
+using ExecuteResult = std::vector<column_t>;//now is value_t as instructed
 
 ExecuteResult execute_impl(const Plan& plan, size_t node_idx);
 
@@ -35,9 +37,14 @@ struct JoinAlgorithm {
     size_t                                           left_col, right_col;
     const std::vector<std::tuple<size_t, DataType>>& output_attrs;
 
+
+    
     template <class T>
     auto run() {
         namespace views = ranges::views;
+        
+        size_t left_rows = left.empty() ? 0 : left[0].size();
+        size_t right_rows = right.empty() ? 0 : right[0].size();
         
         // Initialize hash table with size based on build side
         size_t build_size = build_left ? left.size() : right.size();
@@ -46,78 +53,87 @@ struct JoinAlgorithm {
         RobinHood<int32_t> hash_table(build_size);
         auto insert_start = std::chrono::high_resolution_clock::now();
         if (build_left) {
-            for (auto&& [idx, record]: left | views::enumerate) {
-                const auto& key_value = record[left_col];
+
+            const column_t& left_key_col = left[left_col];
+            for(size_t row_idx = 0; row_idx < left_rows; ++row_idx){
+                value_t key_value = left_key_col[row_idx];
                 if(key_value.is_int32()){
                     int32_t key = key_value.get_int32();
-                        hash_table.insert(key, idx);
+                    hash_table.insert(key,row_idx);
                 }
-            }
+
+            }    
+            
             auto insert_end = std::chrono::high_resolution_clock::now();
             total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
             auto lookup_start = std::chrono::high_resolution_clock::now();
 
-            for (auto& right_record: right) {
-                const auto& key_value = right_record[right_col];
+            const column_t& right_key_col = right[right_col];
+            for(size_t right_idx = 0; right_idx < right_rows; ++right_idx){
+                value_t key_value = right_key_col[right_idx];
                 if(key_value.is_int32()){
-                int32_t key = key_value.get_int32();
-                    if (auto itr = hash_table.find(key); itr != nullptr) {
-                        for (auto left_idx: *itr) {
-                            auto&             left_record = left[left_idx];
-                            std::vector<value_t> new_record;
-                            new_record.reserve(output_attrs.size());
-                            for (auto [col_idx, _]: output_attrs) {
-                                if (col_idx < left_record.size()) {
-                                    new_record.emplace_back(left_record[col_idx]);
-                                } else {
-                                    new_record.emplace_back(
-                                    right_record[col_idx - left_record.size()]);
-                                }
-                            }
-                            results.emplace_back(std::move(new_record));
-                            }
-                    }
-                } 
-            }
+                    int32_t key = key_value.get_int32();
+                    if(auto itr = hash_table.find(key); itr != nullptr){
+                        for(size_t left_idx : *itr){
+
+                            for(size_t output_col = 0; output_col < output_attrs.size(); ++output_col){
+                                
+                                auto [col_idx, _] = output_attrs[output_col];
+
+                                if(col_idx < left.size()){
+                                    results[output_col].push_back(left[col_idx][left_idx]);
+                                }else{
+                                    results[output_col].push_back(right[col_idx - left.size()][right_idx]);
+                                }    
+                            }    
+                        }    
+                    }    
+
+                }        
+            }        
+              
             auto lookup_end = std::chrono::high_resolution_clock::now();
             total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
         } else {
 
-            for (auto&& [idx, record]: right | views::enumerate) {
-                const auto& key_value = record[right_col];
+            const column_t& right_key_col = right[right_col];
+            for(size_t row_idx = 0; row_idx < right_rows; ++row_idx){
+                value_t key_value = right_key_col[row_idx];
                 if(key_value.is_int32()){
                     int32_t key = key_value.get_int32();
-                    hash_table.insert(key, idx);
-
+                    hash_table.insert(key,row_idx);
                 }
-            }
 
+            }    
+            
             auto insert_end = std::chrono::high_resolution_clock::now();
             total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
             auto lookup_start = std::chrono::high_resolution_clock::now();
 
-            for (auto& left_record: left) {
-                const auto& key_value = left_record[left_col];
+            const column_t& left_key_col = left[left_col];
+            for(size_t left_idx = 0; left_idx < left_rows; ++left_idx){
+                value_t key_value = left_key_col[left_idx];
                 if(key_value.is_int32()){
                     int32_t key = key_value.get_int32();
-                    if (auto itr = hash_table.find(key); itr != nullptr) {
-                        for (auto right_idx: *itr) {
-                            auto&             right_record = right[right_idx];
-                            std::vector<value_t> new_record;
-                            new_record.reserve(output_attrs.size());
-                            for (auto [col_idx, _]: output_attrs) {
-                                if (col_idx < left_record.size()) {
-                                    new_record.emplace_back(left_record[col_idx]);
-                                } else {
-                                    new_record.emplace_back(
-                                    right_record[col_idx - left_record.size()]);
-                                }
-                            }
-                            results.emplace_back(std::move(new_record));
-                        }
-                    }
-                }      
-            }
+                    if(auto itr = hash_table.find(key); itr != nullptr){
+                        for(size_t right_idx : *itr){
+
+                            for(size_t output_col = 0; output_col < output_attrs.size(); ++output_col){
+                                
+                                auto [col_idx, _] = output_attrs[output_col];
+
+                                if(col_idx < left.size()){
+                                    results[output_col].push_back(left[col_idx][left_idx]);
+                                }else{
+                                    results[output_col].push_back(right[col_idx - left.size()][right_idx]);
+                                }    
+                            }    
+                        }    
+                    }    
+
+                }        
+            } 
+
             auto lookup_end = std::chrono::high_resolution_clock::now();
             total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
         }
@@ -135,7 +151,7 @@ ExecuteResult execute_hash_join(const Plan&          plan,
     auto&                          right_types = right_node.output_attrs;
     auto                           left        = execute_impl(plan, left_idx);
     auto                           right       = execute_impl(plan, right_idx);
-    std::vector<std::vector<value_t>> results;
+    std::vector<column_t> results;
 
     JoinAlgorithm join_algorithm{.build_left = join.build_left,
         .left                                = left,

@@ -36,7 +36,7 @@ class column_t{
             curr_offset = 0;
         }
         pages[curr_page_idx][curr_offset++] = val;
-        size++;
+        size_++;
     }
 
     //access by indexing
@@ -54,8 +54,8 @@ class column_t{
         }
     } 
 
-    size_t size() const {return size;}
-    bool empty() const {return size == 0;}
+    size_t size() const {return size_;}
+    bool empty() const {return size_ == 0;}
 
     class iterator{
         const column_t* col;
@@ -87,14 +87,14 @@ class column_t{
     };
     
     iterator begin() const{return iterator(this, 0);}
-    iterator end() const{return iterator(this, size);}
+    iterator end() const{return iterator(this, size_);}
 
     private:
 
         std::vector<std::unique_ptr<value_t[]>> pages;
         size_t curr_page_idx = 0;
         size_t curr_offset =0;
-        size_t size = 0;
+        size_t size_ = 0;
 
 
         //function to allocate a new page.
