@@ -21,7 +21,7 @@ class ColumnWriter {
         std::vector<Page*> pages;                       // vector of pointers to the pages of the column
         std::unique_ptr<PageWriter> current_writer;     // current page writer
 
-        void newPage();    // Creates new page
+        void new_page();    // Creates new page
         
     public:
 
@@ -32,7 +32,7 @@ class ColumnWriter {
 
         void append(const value_t& value, const std::vector<ColumnarTable>& input_tables);  // appends value at column 
 
-        Column endColumn();    // finalizes column
+        Column end_column();    // finalizes column
 
 
 };

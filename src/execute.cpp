@@ -8,6 +8,7 @@
 #include "value_t.hpp"
 #include "scan_late_mat.hpp"
 #include "valuet_to_columnar.hpp"
+#include "column_to_table.hpp"
 #include <range/v3/all.hpp>
 
 // Include the appropriate hash table implementation based on compile-time flags
@@ -42,12 +43,12 @@ struct JoinAlgorithm {
     template <class T>
     auto run() {
         namespace views = ranges::views;
-        
+
         size_t left_rows = left.empty() ? 0 : left[0].size();
         size_t right_rows = right.empty() ? 0 : right[0].size();
         
         // Initialize hash table with size based on build side
-        size_t build_size = build_left ? left.size() : right.size();
+        size_t build_size = build_left ? left_rows : right_rows;
         
         //building on int32, since we either have: INT32 or VARCHAR refs.
         RobinHood<int32_t> hash_table(build_size);
@@ -151,7 +152,7 @@ ExecuteResult execute_hash_join(const Plan&          plan,
     auto&                          right_types = right_node.output_attrs;
     auto                           left        = execute_impl(plan, left_idx);
     auto                           right       = execute_impl(plan, right_idx);
-    std::vector<column_t> results;
+    std::vector<column_t> results(output_attrs.size());
 
     JoinAlgorithm join_algorithm{.build_left = join.build_left,
         .left                                = left,
@@ -210,7 +211,7 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
                    | views::transform([](const auto& v) { return std::get<1>(v); })
                    | ranges::to<std::vector<DataType>>();
     
-    return valuet_to_columnar(ret, ret_types, plan.inputs);  // direct transformation from row-based vector<vector<value_t>> to ColumnarTable
+    return column_to_table(ret, ret_types, plan.inputs);  // direct transformation from row-based vector<vector<value_t>> to ColumnarTable
 }
 
 void* build_context() {

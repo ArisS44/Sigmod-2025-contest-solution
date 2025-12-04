@@ -95,7 +95,7 @@ add_executable(run_cuckoo ${SIGMODPC_SRC} tests/read_sql.cpp)
 add_executable(run_robinhood ${SIGMODPC_SRC} tests/read_sql.cpp)
 add_executable(run_hopscotch ${SIGMODPC_SRC} tests/read_sql.cpp)
 
-add_executable(unit_tests ${SIGMODPC_SRC} tests/unit_tests.cpp)
+add_executable(unit_tests ${SIGMODPC_SRC} src/PageWriter.cpp tests/unit_tests.cpp)
 add_executable(build_database tests/build_database.cpp)
 
 # For all executables

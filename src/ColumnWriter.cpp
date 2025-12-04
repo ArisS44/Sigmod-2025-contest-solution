@@ -1,16 +1,16 @@
 // ColumnWriter.cpp
-
 #include "ColumnWriter.hpp"
+#include "PageWriter.hpp"
 #include <string>
 
 // Constructor
 ColumnWriter::ColumnWriter(DataType t) : type(t) {
-    newPage();  // first page of column
+    new_page();  // first page of column
 }
 
 
 // Creates a new page of the column through PageWriter
-void ColumnWriter::newPage() {
+void ColumnWriter::new_page() {
     current_writer = std::make_unique<PageWriter>(type);
 }
 
@@ -29,34 +29,50 @@ void ColumnWriter::append(const value_t& value, const std::vector<ColumnarTable>
 
     // Check if the value fits the page
     // if not, finalize current page and create new one
-    if (!current_writer->canFit(value,len)) {
-        pages.push_back(current_writer->endPage());  // finalize current
-        newPage();                                   // create new
+    if (!current_writer->can_fit(value,len)) {
+        pages.push_back(current_writer->end_page());  // finalize current
+        new_page();                                   // create new
     }
 
     // Append value based on type
     if (value.is_null()) {
-        current_writer->appendNull();
+        current_writer->append_null();
     }
     else if (value.is_int32()) {
-        current_writer->appendInt32(value.get_int32());
+        current_writer->append_int32(value.get_int32());
     }
     else { 
-        current_writer->appendVarchar(varchar.data(), len);
+        // long string page
+        // we finalize 
+        if (len > PAGE_SIZE - 7) {
+            // get all pages needed for long string and append them in column's pages
+            std::vector<Page*> long_pages = current_writer->append_long_page(varchar.data(), len);
+            for (Page* long_page : long_pages) {
+                pages.push_back(long_page);
+            }
+            // create new page
+            new_page();
+        }
+        else {
+            current_writer->append_varchar(varchar.data(), len);
+        }     
     }
 
 }
 
 
 // finalizes last page and packs pages to a column for the ColumnarTable
-Column ColumnWriter::endColumn() {
+Column ColumnWriter::end_column() {
 
     // finalize last page
-    pages.push_back(current_writer->endPage());
+    Page* last_page = current_writer->end_page();
+    if(last_page != nullptr){
+        pages.push_back(last_page);
+    }
+    //pages.push_back(current_writer->end_page());
 
     // Iniatialize column with its data type and transfer all pages to its vector
-    Column col;
-    col.type = this->type;
+    Column col(type);
     col.pages = std::move(this->pages);
 
     return col;
