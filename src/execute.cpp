@@ -5,6 +5,7 @@
 #include <iostream>
 #include <iomanip>
 #include "value_t.hpp"
+#include "valuet_to_columnar.hpp"
 #include "scan_late_mat.hpp"
 #include <range/v3/all.hpp>
 
