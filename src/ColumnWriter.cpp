@@ -30,7 +30,10 @@ void ColumnWriter::append(const value_t& value, const std::vector<ColumnarTable>
     // Check if the value fits the page
     // if not, finalize current page and create new one
     if (!current_writer->can_fit(value,len)) {
-        pages.push_back(current_writer->end_page());  // finalize current
+        Page* current = current_writer->end_page();
+        if (current != nullptr) {                     // finalize current
+            pages.push_back(current);
+        }
         new_page();                                   // create new
     }
 
