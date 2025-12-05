@@ -26,7 +26,7 @@ public:
     std::vector<uint32_t> probe(int32_t key);
 
 private:
-    // directory: array of 64-bit entries [pointer(upper 48)| bloom(lower 16)]
+    // directory: array of 64-bit entries [pointer to end of bucket(upper 48)| bloom(lower 16)]
     uint64_t* directory;
     size_t directory_size; // number of slots (power of 2)
 
@@ -43,6 +43,16 @@ private:
     // Internal paper-based functions
     void lookup(int32_t key, uint64_t hash, std::vector<uint32_t>& out);
     void produce_matches(int32_t key, size_t slot, uint64_t entry, std::vector<uint32_t>& out);
+
+    // Internal build helpers
+    void clear(); // delete old buffers, reset members
+    void empty_directory(); // edge case, minimal empty table
+    void compute_directory_params(); // directory_size, shift, allocate memory for directory and tuples
+    void count_tuples_per_slot(const std::vector<HashTuple>& build_tuples, std::vector<size_t>& counts); // first pass (how many tuples in each slot)
+    void compute_offsets_from_counts(std::vector<size_t>& counts, std::vector<size_t>& offsets); // prefix sums per slot
+    // second pass, tuples into adjacency array according to their slots (write_pos holds the current write index per slot)
+    void tuples_into_adj_array(const std::vector<HashTuple>& build_tuples, const std::vector<size_t>& offsets, std::vector<size_t>& write_pos);
+    void build_bloom_and_directory(const std::vector<size_t>& offsets, const std::vector<size_t>& counts); // for directory entries (pointer+bloom)
 
     // Helper functions
     uint64_t hash32(int32_t key, uint32_t seed = 0);
