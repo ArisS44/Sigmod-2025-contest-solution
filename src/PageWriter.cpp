@@ -57,6 +57,8 @@ void PageWriter::append_null(){
     if (type == DataType::VARCHAR) { 
         offsets.push_back(static_cast<uint16_t>(char_data.size()));  // offset of null value in varchar page is offset of previous string
     }
+
+    n_r++;
 }
 
 void PageWriter::append_int32(int32_t value) {
@@ -65,7 +67,7 @@ void PageWriter::append_int32(int32_t value) {
     bitmap_set(bitmap, n_r);   
     int32_data.push_back(value);
     n_r++;
-    n_v;
+    n_v++;
 
 }
 
@@ -75,6 +77,7 @@ void PageWriter::append_varchar(const char* data, uint16_t len) {
     // Set bitmap, push string, update offsets and header values
     bitmap_set(bitmap, n_r);
     char_data.insert(char_data.end(), data, data+len);   // vector consist of chars,  not strings
+    offsets.push_back(static_cast<uint16_t>(char_data.size()));  // Add the offset after this string
     n_r++;
     n_v++;
 
@@ -82,7 +85,7 @@ void PageWriter::append_varchar(const char* data, uint16_t len) {
 
 std::vector<Page*> PageWriter::append_long_page(const char* data, size_t len) {
 
-    size_t char_capacity = PAGE_SIZE +4;
+    size_t char_capacity = PAGE_SIZE - 4;
 
     std::vector<Page*> pages;
     pages.reserve(len / char_capacity + 1);    // reserve the pages needed 
@@ -94,12 +97,14 @@ std::vector<Page*> PageWriter::append_long_page(const char* data, size_t len) {
 
         // Allocate the special page
         Page* page = new Page();
-        uint8_t* base = page->data;
+        uint8_t* base = reinterpret_cast<uint8_t*>(page->data);
 
         // Construct header
         uint16_t page_type = first_page ? 0xffff : 0xfffe;  // n_r = page_type = 0xffff for first page and 0xfffe for continuation page
         // n_v = number of characters in page
         uint16_t chars_num = static_cast<uint16_t>((len - offset < char_capacity) ? len - offset : char_capacity) ; 
+
+        first_page = false;
 
         // Copy header and string chunk to page
         memcpy(base, &page_type, sizeof(uint16_t));
@@ -123,7 +128,7 @@ Page* PageWriter::end_page() {
         return nullptr;
 
     Page* page = new Page();
-    uint8_t* base = page->data;
+    uint8_t* base = reinterpret_cast<uint8_t*>(page->data);
     uint8_t* write = base + 4;
 
     // Copy header to page

@@ -160,6 +160,6 @@ std::string value_t::materialize(const ColumnarTable& table) const {
     // End is always the current offset
     end_offset = offsets[not_null_idx];
 
-    return std::string(string_data+start_offset, string_data + end_offset);
+     return std::string(string_data+start_offset, string_data + end_offset);
     
 }
