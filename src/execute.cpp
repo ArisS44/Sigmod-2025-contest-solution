@@ -13,7 +13,7 @@
 
 // Include the appropriate hash table implementation based on compile-time flags
 
-#include <RobinHoodHash.hpp>
+#include "Unchained.hpp"
 
 namespace Contest {
 
@@ -48,96 +48,97 @@ struct JoinAlgorithm {
         size_t right_rows = right.empty() ? 0 : right[0].size();
         
         // Initialize hash table with size based on build side
-        size_t build_size = build_left ? left_rows : right_rows;
-        
-        //building on int32, since we either have: INT32 or VARCHAR refs.
-        RobinHood<int32_t> hash_table(build_size);
+        size_t build_rows = build_left ? left_rows : right_rows;
+
+        // Build side key column
+        const column_t& build_key_col = build_left ? left[left_col] : right[right_col];
+
+        // 1. Build phase, collect tuples from build side and build unchained for fast lookups
+        std::vector<HashTuple> build_tuples;
+        build_tuples.reserve(build_rows);
+        UnchainedHashtable hash_table;
         auto insert_start = std::chrono::high_resolution_clock::now();
-        if (build_left) {
-
-            const column_t& left_key_col = left[left_col];
-            for(size_t row_idx = 0; row_idx < left_rows; ++row_idx){
-                value_t key_value = left_key_col[row_idx];
-                if(key_value.is_int32()){
-                    int32_t key = key_value.get_int32();
-                    hash_table.insert(key,row_idx);
-                }
-
-            }    
+        for(size_t row_idx = 0; row_idx < build_rows; ++row_idx){
+            value_t key_value = build_key_col[row_idx];
+            if (!key_value.is_int32()) {continue;}
             
-            auto insert_end = std::chrono::high_resolution_clock::now();
-            total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
-            auto lookup_start = std::chrono::high_resolution_clock::now();
-
-            const column_t& right_key_col = right[right_col];
-            for(size_t right_idx = 0; right_idx < right_rows; ++right_idx){
-                value_t key_value = right_key_col[right_idx];
-                if(key_value.is_int32()){
-                    int32_t key = key_value.get_int32();
-                    if(auto itr = hash_table.find(key); itr != nullptr){
-                        for(size_t left_idx : *itr){
-
-                            for(size_t output_col = 0; output_col < output_attrs.size(); ++output_col){
-                                
-                                auto [col_idx, _] = output_attrs[output_col];
-
-                                if(col_idx < left.size()){
-                                    results[output_col].push_back(left[col_idx][left_idx]);
-                                }else{
-                                    results[output_col].push_back(right[col_idx - left.size()][right_idx]);
-                                }    
-                            }    
-                        }    
-                    }    
-
-                }        
-            }        
-              
-            auto lookup_end = std::chrono::high_resolution_clock::now();
-            total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
-        } else {
-
-            const column_t& right_key_col = right[right_col];
-            for(size_t row_idx = 0; row_idx < right_rows; ++row_idx){
-                value_t key_value = right_key_col[row_idx];
-                if(key_value.is_int32()){
-                    int32_t key = key_value.get_int32();
-                    hash_table.insert(key,row_idx);
-                }
-
-            }    
-            
-            auto insert_end = std::chrono::high_resolution_clock::now();
-            total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
-            auto lookup_start = std::chrono::high_resolution_clock::now();
-
-            const column_t& left_key_col = left[left_col];
-            for(size_t left_idx = 0; left_idx < left_rows; ++left_idx){
-                value_t key_value = left_key_col[left_idx];
-                if(key_value.is_int32()){
-                    int32_t key = key_value.get_int32();
-                    if(auto itr = hash_table.find(key); itr != nullptr){
-                        for(size_t right_idx : *itr){
-
-                            for(size_t output_col = 0; output_col < output_attrs.size(); ++output_col){
-                                
-                                auto [col_idx, _] = output_attrs[output_col];
-
-                                if(col_idx < left.size()){
-                                    results[output_col].push_back(left[col_idx][left_idx]);
-                                }else{
-                                    results[output_col].push_back(right[col_idx - left.size()][right_idx]);
-                                }    
-                            }    
-                        }    
-                    }    
-
-                }        
-            } 
-
-            auto lookup_end = std::chrono::high_resolution_clock::now();
-            total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
+            int32_t key = key_value.get_int32();
+            HashTuple t;
+            t.key = key;
+            t.row_id = static_cast<uint32_t>(row_idx);
+            t.hash = 0;
+            build_tuples.push_back(t);
         }
+
+        // build_tuples is filled, now hash table can be built
+        hash_table.build(build_tuples);
+        auto insert_end = std::chrono::high_resolution_clock::now();
+        total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
+
+        // 2. Probe phase, for each probe row we find matching build rows via hashtable
+        auto lookup_start = std::chrono::high_resolution_clock::now();
+        std::vector<uint32_t> matches; // vector reused in each probe for matches
+
+        if (build_left) {
+            const column_t& right_key_col = right[right_col];
+            for(size_t right_idx = 0; right_idx < right_rows; ++right_idx) {
+                value_t key_value = right_key_col[right_idx];
+                if (!key_value.is_int32()) {continue;}
+                int32_t key = key_value.get_int32();
+                
+                matches.clear(); 
+                hash_table.probe(key, matches);
+                if (matches.empty()) {continue;}
+
+                // for each matching left row, produce joined results
+                for (uint32_t left_idx : matches) {
+                    for (size_t output_col =0; output_col < output_attrs.size(); ++output_col) {
+                        auto [col_idx, _] = output_attrs[output_col];
+
+                        if (col_idx < left.size()) {
+                            results[output_col].push_back(left[col_idx][left_idx]);
+                        }
+                        else {
+                            size_t right_col_idx = col_idx - left.size();
+                            results[output_col].push_back(right[right_col_idx][right_idx]);
+                        }
+                    }
+                }
+
+            }
+        }
+        else {
+            const column_t& left_key_col = left[left_col];
+            for(size_t left_idx = 0; left_idx < left_rows; ++left_idx) {
+                value_t key_value = left_key_col[left_idx];
+                if (!key_value.is_int32()) {continue;}
+                int32_t key = key_value.get_int32();
+                
+                matches.clear();
+                hash_table.probe(key, matches);
+                if (matches.empty()) {continue;}
+
+                // for each matching right row, produce joined results
+                for (uint32_t right_idx : matches) {
+                    for (size_t output_col =0; output_col < output_attrs.size(); ++output_col) {
+                        auto [col_idx, _] = output_attrs[output_col];
+
+                        if (col_idx < left.size()) {
+                            results[output_col].push_back(left[col_idx][left_idx]);
+                        }
+                        else {
+                            size_t right_col_idx = col_idx - left.size();
+                            results[output_col].push_back(right[right_col_idx][right_idx]);
+                        }
+                    }
+                }
+
+            }
+        }
+
+        auto lookup_end = std::chrono::high_resolution_clock::now();
+        total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
+        
     }
 };
 

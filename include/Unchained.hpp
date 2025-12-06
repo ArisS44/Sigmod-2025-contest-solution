@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <nmmintrin.h> // for crc32
 
+namespace Contest {
+
 // Entry stored in unchained hashtable
 struct HashTuple {
     uint64_t hash;      // 64 bit hash of key
@@ -23,7 +25,7 @@ public:
     void build(const std::vector<HashTuple>& build_tuples);
 
     // probe: search for key, return matching row ids from build side
-    std::vector<uint32_t> probe(int32_t key);
+    void probe(int32_t key, std::vector<uint32_t>& out);
 
 private:
     // directory: array of 64-bit entries [pointer to end of bucket(upper 48)| bloom(lower 16)]
@@ -61,3 +63,5 @@ private:
     size_t next_pow_2(size_t n);
     static void initialize_tag_table();
 };
+
+}

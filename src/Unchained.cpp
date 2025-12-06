@@ -6,6 +6,8 @@
 
 #include <cmath>
 
+namespace Contest {
+
 // Static members
 uint16_t UnchainedHashtable::tags[2048];
 bool UnchainedHashtable::tags_initialized =false;
@@ -51,14 +53,12 @@ void UnchainedHashtable::build(const std::vector<HashTuple>& build_tuples) {
 }
 
 // Search for key and return all matching rows from build side
-std::vector<uint32_t> UnchainedHashtable::probe(int32_t key) {
-    
-    std::vector<uint32_t> matches;
-    if (!tuple_count || !directory_size || directory == nullptr) {return matches;} // empty
+void UnchainedHashtable::probe(int32_t key, std::vector<uint32_t>& out) {
+
+    if (!tuple_count || !directory_size || directory == nullptr) {return;} // empty
 
     uint64_t h = hash32(key);
-    lookup(key, h, matches);
-    return matches;
+    lookup(key, h, out);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -294,4 +294,6 @@ void UnchainedHashtable::initialize_tag_table() {
     }
 
     tags_initialized = true;
+}
+
 }
