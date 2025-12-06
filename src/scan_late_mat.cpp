@@ -1,5 +1,5 @@
 // scan_late_mat.cpp
-
+#include "column_t.hpp"
 #include "scan_late_mat.hpp"
 #include <ranges>
 #include <inner_column.h>
@@ -12,12 +12,12 @@ inline bool get_bitmap(const uint8_t* bitmap, uint16_t idx) {
     return bitmap[byte_idx] & (1u << bit);
 }
 
-std::vector<std::vector<value_t>> copy_scan_lm(const ColumnarTable &table,
+std::vector<column_t> copy_scan_lm(const ColumnarTable &table,
     const std::vector<std::tuple<size_t,DataType>>& output_attrs, size_t table_id){
         namespace views = ranges::views;
         
         // Type changed to value_t
-        std::vector<std::vector<value_t>> results(table.num_rows,std::vector<value_t>(output_attrs.size()));
+        std::vector<column_t> results(output_attrs.size());
 
         auto task = [&](size_t begin, size_t end){
             for(size_t column_idx = begin; column_idx < end ; ++column_idx){
@@ -37,9 +37,9 @@ std::vector<std::vector<value_t>> copy_scan_lm(const ColumnarTable &table,
                             for(uint16_t i = 0; i < num_rows ; ++i){
                                 if(get_bitmap(bitmap, i)){
                                     auto value = data_begin[data_idx++]; 
-                                    results[row_idx++][column_idx] = value_t(value);
+                                    results[column_idx].push_back(value_t(value));
                                 }else{
-                                    results[row_idx++][column_idx] = value_t();
+                                    results[column_idx].push_back(value_t());
                                 }
                             }
                             break;
@@ -51,7 +51,7 @@ std::vector<std::vector<value_t>> copy_scan_lm(const ColumnarTable &table,
                                 // Long string start, create ref
                                 // offset is 0 since whole page is one string
                                 value_t ref = value_t(table_id,in_col_idx,page_idx,0);
-                                results[row_idx++][column_idx] = ref;
+                                results[column_idx].push_back(ref);
                             }else if(num_rows == 0xfffe){
                                 // Skip continuation page - no new rows, handled in materialize()
                             }else{
@@ -65,9 +65,9 @@ std::vector<std::vector<value_t>> copy_scan_lm(const ColumnarTable &table,
 
                                         // Store 64-bit pack instead of full string
                                         value_t ref = value_t(table_id, in_col_idx,page_idx, i);
-                                        results[row_idx++][column_idx] = ref;
+                                        results[column_idx].push_back(ref);
                                     }else{
-                                        results[row_idx++][column_idx] = value_t();
+                                        results[column_idx].push_back(value_t());
                                     }
                                 }
                             }

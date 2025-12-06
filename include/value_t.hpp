@@ -46,6 +46,7 @@ class value_t {
         value_t(uint32_t table_id, uint32_t col_id, uint32_t page_id, uint32_t offset); // VARCHAR
 
         /// Type checks ///
+        
         bool is_int32() const;
         bool is_varchar_ref() const;
         bool is_null() const;

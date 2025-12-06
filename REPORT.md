@@ -20,6 +20,7 @@
 | Hopscotch Hashing   |     5323.54 |    13442.26 |            18765.80|       111662 |
 | Cuckoo Hashing      |     2590.94 |    16508.10 |            19099.04|       108366 |
 | std::unordered_map  |     2614.55 |    16967.60 |            19582.15|       111923 |
+| Late Materialization - Robin Hood|     2990.84 |    10907.38 |            13898.22|        83063 |
 
 Παρατήρηση: Με βάση τη μετρική σύγκρισης (Insert+Lookup), Robin Hood και Hopscotch εμφανίζουν τις χαμηλότερες συνολικές τιμές, ενώ η `std::unordered_map` λειτουργεί ως αξιόπιστο baseline.
 
@@ -32,4 +33,3 @@
 - [Hopscotch Hashing](runtimes/hopscotch.txt)
 - [Cuckoo Hashing](runtimes/cuckoo.txt)
 - [std::unordered_map (baseline)](runtimes/unorderedmap.txt)
-
