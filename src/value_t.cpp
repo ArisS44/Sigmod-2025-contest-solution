@@ -17,7 +17,8 @@ value_t::value_t() {
 }
 
 value_t::value_t(int32_t value) {
-    data_bits = static_cast<uint64_t>(value) | TAG_INT32;
+    // Cast to uint32_t first to keep negative numbers
+    data_bits = static_cast<uint64_t>(static_cast<uint32_t>(value)) | TAG_INT32;
 }
 
 value_t::value_t(uint32_t table_id, uint32_t col_id, uint32_t page_id, uint32_t offset) {
