@@ -24,6 +24,10 @@ UnchainedHashtable::~UnchainedHashtable() {
     delete[] directory; delete[] tuples;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Build and probe (like public apis)
+// ---------------------------------------------------------------------------------------------
+
 // Build the hashtable from build-side tuples
 void UnchainedHashtable::build(const std::vector<HashTuple>& build_tuples) {
     
@@ -44,6 +48,17 @@ void UnchainedHashtable::build(const std::vector<HashTuple>& build_tuples) {
     tuples_into_adj_array(build_tuples, offsets, write_pos); // place tuples in adj array
 
     build_bloom_and_directory(offsets, counts); // bloom + directory entries
+}
+
+// Search for key and return all matching rows from build side
+std::vector<uint32_t> UnchainedHashtable::probe(int32_t key) {
+    
+    std::vector<uint32_t> matches;
+    if (!tuple_count || !directory_size || directory == nullptr) {return matches;} // empty
+
+    uint64_t h = hash32(key);
+    lookup(key, h, matches);
+    return matches;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -121,6 +136,7 @@ void UnchainedHashtable::tuples_into_adj_array(const std::vector<HashTuple>& bui
         uint64_t h = t.hash; // use precomputed hash and do again the defensive check
         if (h == 0 && build_tuples[i].key != 0) { 
             h = hash32(build_tuples[i].key);
+            t.hash = h; 
         }
         // place position in adjacency array
         uint64_t slot = h >> shift;
@@ -164,6 +180,41 @@ void UnchainedHashtable::build_bloom_and_directory(const std::vector<size_t>& of
 }
 
 // ---------------------------------------------------------------------------------------------
+// Internal helpers for probe
+// ---------------------------------------------------------------------------------------------
+
+// Internal lookup path like paper
+void UnchainedHashtable::lookup(int32_t key, uint64_t hash, std::vector<uint32_t>& out) {
+    uint64_t slot = hash >> shift;
+    uint64_t entry = directory[slot];
+    uint64_t entry_bloom = static_cast<uint16_t>(entry); // take the low 16 bits for bloom
+
+    if (!could_contain(entry_bloom, hash)) {return;} // definetely not match in this slot
+
+    produce_matches(key, slot, entry, out); // possible matches, scan the bucket
+}
+
+void UnchainedHashtable::produce_matches(int32_t key, size_t slot, uint64_t entry, std::vector<uint32_t>& out) {
+    // Start pointer = previous slot's end
+    HashTuple* start = nullptr;
+    if (slot == 0) {start = tuples;}
+    else {
+        uint64_t prev_entry = directory[slot-1];
+        start = reinterpret_cast<HashTuple*>(prev_entry >> 16); 
+    }
+
+    // End pointer = upper 48 bits of current directory entry
+    HashTuple* end = reinterpret_cast<HashTuple*>(entry >> 16);
+
+    // From [start,end) to return matching row_ids
+    for (HashTuple* cur = start; cur!= end; ++cur) {
+        if(cur->key == key) {
+            out.push_back(cur->row_id);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Helper Functions
 // ---------------------------------------------------------------------------------------------
 
@@ -181,6 +232,12 @@ uint16_t UnchainedHashtable::compute_tag(uint64_t hash) {
     uint32_t h32 = static_cast<uint32_t>(hash);
     uint32_t tag_idx = h32 >> (32-11); // 0..2047
     return tags[tag_idx];
+}
+
+bool UnchainedHashtable::could_contain(uint16_t entry_bloom, uint64_t hash) {
+    uint32_t tag = compute_tag(hash);
+    // return true if if all bits of tag are contained in entry_bloom
+    return !(tag & ~entry_bloom);
 }
 
 // Next power of 2 >=n

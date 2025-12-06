@@ -40,7 +40,7 @@ private:
     static uint16_t tags[2048];
     static bool tags_initialized;
 
-    // Internal paper-based functions
+    // Internal probe helpers
     void lookup(int32_t key, uint64_t hash, std::vector<uint32_t>& out);
     void produce_matches(int32_t key, size_t slot, uint64_t entry, std::vector<uint32_t>& out);
 
