@@ -4,19 +4,20 @@
 #include <chrono>
 #include <iostream>
 #include <iomanip>
+#include "column_t.hpp"
+#include "value_t.hpp"
+#include "scan_late_mat.hpp"
+#include "valuet_to_columnar.hpp"
+#include "column_to_table.hpp"
+#include <range/v3/all.hpp>
 
 // Include the appropriate hash table implementation based on compile-time flags
-#if defined(USE_CUCKOO)
-    #include <CuckooHash.hpp>
-#elif defined(USE_ROBINHOOD)
-    #include <RobinHoodHash.hpp>
-#elif defined(USE_HOPSCOTCH)
-    #include <HopscotchHash.hpp>
-#endif
+
+#include "Unchained.hpp"
 
 namespace Contest {
 
-using ExecuteResult = std::vector<std::vector<Data>>;
+using ExecuteResult = std::vector<column_t>;//now is value_t as instructed
 
 ExecuteResult execute_impl(const Plan& plan, size_t node_idx);
 
@@ -37,152 +38,107 @@ struct JoinAlgorithm {
     size_t                                           left_col, right_col;
     const std::vector<std::tuple<size_t, DataType>>& output_attrs;
 
+
+    
     template <class T>
     auto run() {
         namespace views = ranges::views;
+
+        size_t left_rows = left.empty() ? 0 : left[0].size();
+        size_t right_rows = right.empty() ? 0 : right[0].size();
         
         // Initialize hash table with size based on build side
-        size_t build_size = build_left ? left.size() : right.size();
-        
-#if defined(USE_CUCKOO)
-        Cuckoo<T> hash_table(build_size);
-#elif defined(USE_ROBINHOOD)
-        RobinHood<T> hash_table(build_size);
-#elif defined(USE_HOPSCOTCH)
-        Hopscotch<T> hash_table(build_size);
-#else
-        // Default: std::unordered_map
-        std::unordered_map<T, std::vector<size_t>> hash_table;
-#endif
-        
+        size_t build_rows = build_left ? left_rows : right_rows;
+
+        // Build side key column
+        const column_t& build_key_col = build_left ? left[left_col] : right[right_col];
+
+        // 1. Build phase, collect tuples from build side and build unchained for fast lookups
+        std::vector<HashTuple> build_tuples;
+        build_tuples.reserve(build_rows);
+        UnchainedHashtable hash_table;
         auto insert_start = std::chrono::high_resolution_clock::now();
-        if (build_left) {
-            for (auto&& [idx, record]: left | views::enumerate) {
-                std::visit(
-                    [&hash_table, idx = idx](const auto& key) {
-                        using Tk = std::decay_t<decltype(key)>;
-                        if constexpr (std::is_same_v<Tk, T>) {
-#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
-                            hash_table.insert(key, idx);
-#else
-                            // std::unordered_map
-                            if (auto itr = hash_table.find(key); itr == hash_table.end()) {
-                                hash_table.emplace(key, std::vector<size_t>(1, idx));
-                            } else {
-                                itr->second.push_back(idx);
-                            }
-#endif
-                        } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
-                            throw std::runtime_error("wrong type of field");
-                        }
-                    },
-                    record[left_col]);
-            }
-
-            auto insert_end = std::chrono::high_resolution_clock::now();
-            total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
-            auto lookup_start = std::chrono::high_resolution_clock::now();
-
-            for (auto& right_record: right) {
-                std::visit(
-                    [&](const auto& key) {
-                        using Tk = std::decay_t<decltype(key)>;
-                        if constexpr (std::is_same_v<Tk, T>) {
-#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
-                            if (auto itr = hash_table.find(key); itr != nullptr) {
-                                for (auto left_idx: *itr) {
-#else
-                            // std::unordered_map
-                            if (auto itr = hash_table.find(key); itr != hash_table.end()) {
-                                for (auto left_idx: itr->second) {
-#endif
-                                    auto&             left_record = left[left_idx];
-                                    std::vector<Data> new_record;
-                                    new_record.reserve(output_attrs.size());
-                                    for (auto [col_idx, _]: output_attrs) {
-                                        if (col_idx < left_record.size()) {
-                                            new_record.emplace_back(left_record[col_idx]);
-                                        } else {
-                                            new_record.emplace_back(
-                                                right_record[col_idx - left_record.size()]);
-                                        }
-                                    }
-                                    results.emplace_back(std::move(new_record));
-                                }
-                            }
-                        } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
-                            throw std::runtime_error("wrong type of field");
-                        }
-                    },
-                    right_record[right_col]);
-            }
-
-            auto lookup_end = std::chrono::high_resolution_clock::now();
-            total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
-
-        } else {
-            for (auto&& [idx, record]: right | views::enumerate) {
-                std::visit(
-                    [&hash_table, idx = idx](const auto& key) {
-                        using Tk = std::decay_t<decltype(key)>;
-                        if constexpr (std::is_same_v<Tk, T>) {
-#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
-                            hash_table.insert(key, idx);
-#else
-                            // std::unordered_map
-                            if (auto itr = hash_table.find(key); itr == hash_table.end()) {
-                                hash_table.emplace(key, std::vector<size_t>(1, idx));
-                            } else {
-                                itr->second.push_back(idx);
-                            }
-#endif
-                        } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
-                            throw std::runtime_error("wrong type of field");
-                        }
-                    },
-                    record[right_col]);
-            }
-
-            auto insert_end = std::chrono::high_resolution_clock::now();
-            total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
-            auto lookup_start = std::chrono::high_resolution_clock::now();
-
-            for (auto& left_record: left) {
-                std::visit(
-                    [&](const auto& key) {
-                        using Tk = std::decay_t<decltype(key)>;
-                        if constexpr (std::is_same_v<Tk, T>) {
-#if defined(USE_CUCKOO) || defined(USE_ROBINHOOD) || defined(USE_HOPSCOTCH)
-                            if (auto itr = hash_table.find(key); itr != nullptr) {
-                                for (auto right_idx: *itr) {
-#else
-                            // std::unordered_map
-                            if (auto itr = hash_table.find(key); itr != hash_table.end()) {
-                                for (auto right_idx: itr->second) {
-#endif
-                                    auto&             right_record = right[right_idx];
-                                    std::vector<Data> new_record;
-                                    new_record.reserve(output_attrs.size());
-                                    for (auto [col_idx, _]: output_attrs) {
-                                        if (col_idx < left_record.size()) {
-                                            new_record.emplace_back(left_record[col_idx]);
-                                        } else {
-                                            new_record.emplace_back(
-                                                right_record[col_idx - left_record.size()]);
-                                        }
-                                    }
-                                    results.emplace_back(std::move(new_record));
-                                }
-                            }
-                        } else if constexpr (not std::is_same_v<Tk, std::monostate>) {
-                            throw std::runtime_error("wrong type of field");
-                        }
-                    },
-                    left_record[left_col]);
-            }
-            auto lookup_end = std::chrono::high_resolution_clock::now();
-            total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
+        for(size_t row_idx = 0; row_idx < build_rows; ++row_idx){
+            value_t key_value = build_key_col[row_idx];
+            if (!key_value.is_int32()) {continue;}
+            
+            int32_t key = key_value.get_int32();
+            HashTuple t;
+            t.key = key;
+            t.row_id = static_cast<uint32_t>(row_idx);
+            t.hash = 0;
+            build_tuples.push_back(t);
         }
+
+        // build_tuples is filled, now hash table can be built
+        hash_table.build(build_tuples);
+        auto insert_end = std::chrono::high_resolution_clock::now();
+        total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
+
+        // 2. Probe phase, for each probe row we find matching build rows via hashtable
+        auto lookup_start = std::chrono::high_resolution_clock::now();
+        std::vector<uint32_t> matches; // vector reused in each probe for matches
+
+        if (build_left) {
+            const column_t& right_key_col = right[right_col];
+            for(size_t right_idx = 0; right_idx < right_rows; ++right_idx) {
+                value_t key_value = right_key_col[right_idx];
+                if (!key_value.is_int32()) {continue;}
+                int32_t key = key_value.get_int32();
+                
+                matches.clear(); 
+                hash_table.probe(key, matches);
+                if (matches.empty()) {continue;}
+
+                // for each matching left row, produce joined results
+                for (uint32_t left_idx : matches) {
+                    for (size_t output_col =0; output_col < output_attrs.size(); ++output_col) {
+                        auto [col_idx, _] = output_attrs[output_col];
+
+                        if (col_idx < left.size()) {
+                            results[output_col].push_back(left[col_idx][left_idx]);
+                        }
+                        else {
+                            size_t right_col_idx = col_idx - left.size();
+                            results[output_col].push_back(right[right_col_idx][right_idx]);
+                        }
+                    }
+                }
+
+            }
+        }
+        else {
+            const column_t& left_key_col = left[left_col];
+            for(size_t left_idx = 0; left_idx < left_rows; ++left_idx) {
+                value_t key_value = left_key_col[left_idx];
+                if (!key_value.is_int32()) {continue;}
+                int32_t key = key_value.get_int32();
+                
+                matches.clear();
+                hash_table.probe(key, matches);
+                if (matches.empty()) {continue;}
+
+                // for each matching right row, produce joined results
+                for (uint32_t right_idx : matches) {
+                    for (size_t output_col =0; output_col < output_attrs.size(); ++output_col) {
+                        auto [col_idx, _] = output_attrs[output_col];
+
+                        if (col_idx < left.size()) {
+                            results[output_col].push_back(left[col_idx][left_idx]);
+                        }
+                        else {
+                            size_t right_col_idx = col_idx - left.size();
+                            results[output_col].push_back(right[right_col_idx][right_idx]);
+                        }
+                    }
+                }
+
+            }
+        }
+
+        auto lookup_end = std::chrono::high_resolution_clock::now();
+        total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
+        
     }
 };
 
@@ -197,7 +153,7 @@ ExecuteResult execute_hash_join(const Plan&          plan,
     auto&                          right_types = right_node.output_attrs;
     auto                           left        = execute_impl(plan, left_idx);
     auto                           right       = execute_impl(plan, right_idx);
-    std::vector<std::vector<Data>> results;
+    std::vector<column_t> results(output_attrs.size());
 
     JoinAlgorithm join_algorithm{.build_left = join.build_left,
         .left                                = left,
@@ -206,21 +162,9 @@ ExecuteResult execute_hash_join(const Plan&          plan,
         .left_col                            = join.left_attr,
         .right_col                           = join.right_attr,
         .output_attrs                        = output_attrs};
-    if (join.build_left) {
-        switch (std::get<1>(left_types[join.left_attr])) {
-        case DataType::INT32:   join_algorithm.run<int32_t>(); break;
-        case DataType::INT64:   join_algorithm.run<int64_t>(); break;
-        case DataType::FP64:    join_algorithm.run<double>(); break;
-        case DataType::VARCHAR: join_algorithm.run<std::string>(); break;
-        }
-    } else {
-        switch (std::get<1>(right_types[join.right_attr])) {
-        case DataType::INT32:   join_algorithm.run<int32_t>(); break;
-        case DataType::INT64:   join_algorithm.run<int64_t>(); break;
-        case DataType::FP64:    join_algorithm.run<double>(); break;
-        case DataType::VARCHAR: join_algorithm.run<std::string>(); break;
-        }
-    }
+
+    //no need for switch, we always join on int32 now.
+    join_algorithm.run<int32_t>();
 
     return results;
 }
@@ -230,7 +174,8 @@ ExecuteResult execute_scan(const Plan&               plan,
     const std::vector<std::tuple<size_t, DataType>>& output_attrs) {
     auto                           table_id = scan.base_table_id;
     auto&                          input    = plan.inputs[table_id];
-    return Table::copy_scan(input, output_attrs);
+    //new copy_scan from scan_late_mat.cpp
+    return copy_scan_lm(input, output_attrs,table_id);
 }
 
 ExecuteResult execute_impl(const Plan& plan, size_t node_idx) {
@@ -254,29 +199,20 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     total_insert_time_ns = 0;
     total_lookup_time_ns = 0;
     
-    auto ret        = execute_impl(plan, plan.root);
-    auto ret_types  = plan.nodes[plan.root].output_attrs
-                   | views::transform([](const auto& v) { return std::get<1>(v); })
-                   | ranges::to<std::vector<DataType>>();
-    Table table{std::move(ret), std::move(ret_types)};
-    
-    // Accumulate to global totals
-    global_insert_time_ns += total_insert_time_ns;
-    global_lookup_time_ns += total_lookup_time_ns;
-    query_count++;
-    
-    // Print profiling results with nanosecond precision
+    auto ret        = execute_impl(plan, plan.root);     // vector<vector<value_t>> results
+
     double insert_ms = total_insert_time_ns / 1000000.0;
     double lookup_ms = total_lookup_time_ns / 1000000.0;
-    std::cerr << "\n[PROFILING] Insert: " << std::fixed << std::setprecision(3) << insert_ms 
-              << " ms | Lookup: " << lookup_ms << " ms\n" << std::endl;
-    
-    // Accumulate global totals
     global_insert_time_ns += total_insert_time_ns;
     global_lookup_time_ns += total_lookup_time_ns;
     query_count++;
     
-    return table.to_columnar();
+    // Get output types 
+    auto ret_types = plan.nodes[plan.root].output_attrs
+                   | views::transform([](const auto& v) { return std::get<1>(v); })
+                   | ranges::to<std::vector<DataType>>();
+    
+    return column_to_table(ret, ret_types, plan.inputs);  // direct transformation from row-based vector<vector<value_t>> to ColumnarTable
 }
 
 void* build_context() {
