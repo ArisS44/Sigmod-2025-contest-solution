@@ -11,7 +11,7 @@ static inline void bitmap_set(std::vector<uint8_t>& bitmap, uint16_t row) {
     if (byte_index >= bitmap.size()) {  // grow bitmap if needed
         bitmap.push_back(0);
     }
-    uint8_t bit_index = row % 8;      // index of row in bit
+    uint8_t bit_index = row % 8;                     // index of row in bit
     bitmap[byte_index] |= (uint8_t(1) << bit_index); // set bit
 
 
@@ -28,19 +28,19 @@ bool PageWriter::can_fit(const value_t& value, uint16_t varchar_len) const {
 
     size_t current_bytes = 0;
     size_t bitmap_size = n_r/8 +1;
-    current_bytes += (4 + bitmap_size);            // header and bitmap occurs in both INT32 and VARCHAR
+    current_bytes += (4 + bitmap_size);   // header and bitmap occurs in both INT32 and VARCHAR
 
     if (type == DataType::INT32) {      // int32
-        current_bytes += (int32_data.size()*4);     // size of int32 data in page
-        size_t future_bytes = current_bytes + (value.is_int32() ? 4 : 0);    // <- what size would be after appending
+        current_bytes += (int32_data.size() * 4);     
+        size_t future_bytes = current_bytes + (value.is_int32() ? 4 : 0);  
         return future_bytes <= PAGE_SIZE;
     }
     else if (varchar_len > PAGE_SIZE - 7) {  // long string never fits
         return false;
     }
     else {          // normal string
-        current_bytes += (offsets.size()*2 + char_data.size());    // offset size + char data size
-        size_t future_bytes = current_bytes + (value.is_varchar_ref() ? 2 + varchar_len : 0);  // 2(offset size) + varchar size or null
+        current_bytes += (offsets.size() * 2 + char_data.size());    
+        size_t future_bytes = current_bytes + (value.is_varchar_ref() ? 2 + varchar_len : 0);  
         return future_bytes <= PAGE_SIZE;
     }
 
@@ -58,7 +58,7 @@ void PageWriter::append_null(){
         offsets.push_back(static_cast<uint16_t>(char_data.size()));  // offset of null value in varchar page is offset of previous string
     }
 
-    n_r ++;
+    n_r++;
 }
 
 void PageWriter::append_int32(int32_t value) {
@@ -76,8 +76,8 @@ void PageWriter::append_varchar(const char* data, uint16_t len) {
 
     // Set bitmap, push string, update offsets and header values
     bitmap_set(bitmap, n_r);
-    char_data.insert(char_data.end(), data, data+len);   // vector consist of chars,  not strings
-    offsets.push_back(static_cast<uint16_t>(char_data.size()));
+    char_data.insert(char_data.end(), data, data+len);   
+    offsets.push_back(static_cast<uint16_t>(char_data.size()));  
     n_r++;
     n_v++;
 

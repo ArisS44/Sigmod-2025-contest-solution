@@ -33,3 +33,34 @@
 - [Hopscotch Hashing](runtimes/hopscotch.txt)
 - [Cuckoo Hashing](runtimes/cuckoo.txt)
 - [std::unordered_map (baseline)](runtimes/unorderedmap.txt)
+
+---
+
+## Late Materialization 
+Με την υλοποίηση Late Materialization, δοκιμάσαμε όλες τις hash table υλοποιήσεις:
+
+| Εκδοχή                          | Insert (ms) | Lookup (ms) | Insert+Lookup (ms) | Runtime (ms) |
+|---------------------------------|------------:|------------:|-------------------:|-------------:|
+| Late Mat. - std::unordered_map  |     1747.96 |    14026.68 |            15774.63|        82744 |
+| Late Mat. - Robin Hood Hashing  |     2991.17 |    10760.36 |            13751.53|        82907 |
+| Late Mat. - Hopscotch Hashing   |     5322.62 |     8597.22 |            13919.85|        82185 |
+| Late Mat. - Cuckoo Hashing      |     2645.17 |    12770.16 |            15415.33|        84570 |
+
+---
+
+## Column-Store (column_t)
+Με την υλοποίηση Column-Store χρησιμοποιώντας `column_t`, δοκιμάσαμε όλες τις hash table υλοποιήσεις:
+
+| Εκδοχή                          | Insert (ms) | Lookup (ms) | Insert+Lookup (ms) | Runtime (ms) |
+|---------------------------------|------------:|------------:|-------------------:|-------------:|
+| Column_t - std::unordered_map   |     1726.79 |    12833.27 |            14560.06|        24696 |
+| Column_t - Robin Hood Hashing   |     3022.38 |     9344.75 |            12367.12|        24085 |
+| Column_t - Hopscotch Hashing    |     5332.03 |     7051.86 |            12383.89|        22578 |
+| Column_t - Cuckoo Hashing       |     2549.99 |    11232.85 |            13782.84|        24200 |
+
+**Παρατηρήσεις:**
+- Η **Hopscotch Hashing** επιτυγχάνει το καλύτερο συνολικό runtime (22,578 ms)
+- Η **Robin Hood Hashing** παρουσιάζει την καλύτερη απόδοση Insert+Lookup (12,367.12 ms)
+- Το Column-Store προσφέρει σημαντική επιπλέον βελτίωση σε σχέση με το Late Materialization:
+  - Μείωση runtime από ~83s στα ~24s (~71% βελτίωση)
+  - Μείωση Insert+Lookup time κατά ~10-20%

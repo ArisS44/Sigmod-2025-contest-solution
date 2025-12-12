@@ -13,7 +13,7 @@
 
 // Include the appropriate hash table implementation based on compile-time flags
 
-#include <RobinHoodHash.hpp>
+#include <CuckooHash.hpp>
 
 namespace Contest {
 
@@ -51,7 +51,7 @@ struct JoinAlgorithm {
         size_t build_size = build_left ? left_rows : right_rows;
         
         //building on int32, since we either have: INT32 or VARCHAR refs.
-        RobinHood<int32_t> hash_table(build_size);
+        Cuckoo<int32_t> hash_table(build_size);
         auto insert_start = std::chrono::high_resolution_clock::now();
         if (build_left) {
 
@@ -200,11 +200,12 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     
     auto ret        = execute_impl(plan, plan.root);     // vector<vector<value_t>> results
 
-    // Print profiling results with nanosecond precision
     double insert_ms = total_insert_time_ns / 1000000.0;
     double lookup_ms = total_lookup_time_ns / 1000000.0;
-    std::cerr << "\n[PROFILING] Insert: " << std::fixed << std::setprecision(3) << insert_ms 
-              << " ms | Lookup: " << lookup_ms << " ms\n" << std::endl;
+    global_insert_time_ns += total_insert_time_ns;
+    global_lookup_time_ns += total_lookup_time_ns;
+    query_count++;
+
 
     // Get output types 
     auto ret_types = plan.nodes[plan.root].output_attrs
