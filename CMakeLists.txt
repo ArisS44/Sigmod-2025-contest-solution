@@ -159,3 +159,8 @@ target_compile_definitions(robin_hood_tests PRIVATE RH_TESTING)
 add_executable(hopscotch_tests tests/hopscotch_unit_tests.cpp)
 target_link_libraries(hopscotch_tests PRIVATE Catch2::Catch2WithMain)
 target_include_directories(hopscotch_tests PRIVATE include)
+
+# Unchained tests target
+add_executable(unchained_tests tests/unchained_tests.cpp)
+target_link_libraries(unchained_tests PRIVATE Catch2::Catch2WithMain)
+target_include_directories(unchained_tests PRIVATE include)
