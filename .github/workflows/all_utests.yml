@@ -1,27 +1,23 @@
-name: Hash Implementation Tests
+name: Project 2 tests
 
 on:
     push:
-        branches: [ main, cuckoo, robin-hood, hopscotch ]
+        branches: [ main, cuckoo, robin-hood, hopscotch, late-mat, column_t ]
     pull_request:
-        branches: [ main, cuckoo, robin-hood, hopscotch ]
+        branches: [ main, cuckoo, robin-hood, hopscotch, late-mat, column_t ]
 
 jobs:
     all-hash-tests:
-        runs-on: ubuntu-latest
+        runs-on:
+          group: k23a
         steps:
             - uses: actions/checkout@v4
-            
-            - name: Install CMake and dependencies
-              run: |
-                sudo apt-get update
-                sudo apt-get install -y cmake build-essential
 
             - name: Configure CMake
               run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DRH_TESTING=ON
 
             - name: Build all hash test targets
-              run: cmake --build build --target cuckoo_tests robin_hood_tests hopscotch_tests -j$(nproc)
+              run: cmake --build build --target cuckoo_tests robin_hood_tests hopscotch_tests late_mat_tests column_t_tests -j$(nproc)
 
             - name: Run cuckoo tests
               run: ./build/cuckoo_tests
@@ -31,3 +27,9 @@ jobs:
 
             - name: Run hopscotch tests
               run: ./build/hopscotch_tests
+
+            - name: Run late materialization tests
+              run: ./build/late_mat_tests
+
+            - name: Run column_t tests
+              run: ./build/column_t_tests
