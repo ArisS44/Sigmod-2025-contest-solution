@@ -57,38 +57,6 @@ class column_t{
     size_t size() const {return size_;}
     bool empty() const {return size_ == 0;}
 
-    class iterator{
-        const column_t* col;
-        size_t idx;
-
-
-        public:
-        //constructor 
-        iterator(const column_t* c, size_t i) : col(c), idx(i) {}
-
-        //dereference
-        value_t operator*() const{
-            return (*col)[idx];
-        }
-
-        //pre increment 
-        iterator& operator++(){
-            ++idx;
-            return *this;
-        }
-
-        //inequality
-        bool operator!=(const iterator& other) const{
-            return idx != other.idx;
-        }
-
-
-        
-    };
-    
-    iterator begin() const{return iterator(this, 0);}
-    iterator end() const{return iterator(this, size_);}
-
     private:
 
         std::vector<std::unique_ptr<value_t[]>> pages;

@@ -88,12 +88,12 @@ endif()
 
 # Targets
 # Main executable with std::unordered_map (default, no special flags)
-add_executable(run ${SIGMODPC_SRC} tests/read_sql.cpp)
+add_executable(run ${SIGMODPC_SRC} src/Unchained.cpp tests/read_sql.cpp)
 
 # Hash table variants
-add_executable(run_cuckoo ${SIGMODPC_SRC} tests/read_sql.cpp)
-add_executable(run_robinhood ${SIGMODPC_SRC} tests/read_sql.cpp)
-add_executable(run_hopscotch ${SIGMODPC_SRC} tests/read_sql.cpp)
+add_executable(run_cuckoo ${SIGMODPC_SRC} src/Unchained.cpp tests/read_sql.cpp)
+add_executable(run_robinhood ${SIGMODPC_SRC} src/Unchained.cpp tests/read_sql.cpp)
+add_executable(run_hopscotch ${SIGMODPC_SRC} src/Unchained.cpp tests/read_sql.cpp)
 
 add_executable(unit_tests ${SIGMODPC_SRC} src/PageWriter.cpp tests/unit_tests.cpp)
 add_executable(build_database tests/build_database.cpp)
@@ -160,7 +160,24 @@ add_executable(hopscotch_tests tests/hopscotch_unit_tests.cpp)
 target_link_libraries(hopscotch_tests PRIVATE Catch2::Catch2WithMain)
 target_include_directories(hopscotch_tests PRIVATE include)
 
+
+set(SRC 
+    src/value_t.cpp 
+    src/PageWriter.cpp 
+    src/ColumnWriter.cpp 
+    src/valuet_to_columnar.cpp
+)
+# Late materialization tests target
+add_executable(late_mat_tests tests/late_mat_tests.cpp  ${SRC})
+target_link_libraries(late_mat_tests PRIVATE Catch2::Catch2WithMain fmt re2 range-v3)
+target_include_directories(late_mat_tests PRIVATE include)
+
+# Column_t tests target
+add_executable(column_t_tests tests/column_t_tests.cpp)
+target_link_libraries(column_t_tests PRIVATE Catch2::Catch2WithMain fmt re2 range-v3)
+target_include_directories(column_t_tests PRIVATE include)
+
 # Unchained tests target
-add_executable(unchained_tests tests/unchained_tests.cpp)
+add_executable(unchained_tests src/Unchained.cpp tests/unchained_tests.cpp)
 target_link_libraries(unchained_tests PRIVATE Catch2::Catch2WithMain)
 target_include_directories(unchained_tests PRIVATE include)

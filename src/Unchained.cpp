@@ -31,7 +31,7 @@ UnchainedHashtable::~UnchainedHashtable() {
 // ---------------------------------------------------------------------------------------------
 
 // Build the hashtable from build-side tuples
-void UnchainedHashtable::build(const std::vector<HashTuple>& build_tuples) {
+void UnchainedHashtable::build(std::vector<HashTuple>& build_tuples) {
     
     clear(); // reset previous memory to reuse same instance
 
@@ -81,7 +81,7 @@ void UnchainedHashtable::empty_directory() {
     directory_size = 1;
     directory = new uint64_t[directory_size];
     directory[0] = 0;
-    shift = 63; // never used
+    shift = 64; // never used
 }
 
 void UnchainedHashtable::compute_directory_params() {
@@ -104,13 +104,11 @@ void UnchainedHashtable::compute_directory_params() {
 }
 
 // First pass (how many tuples in each slot)
-void UnchainedHashtable::count_tuples_per_slot(const std::vector<HashTuple>& build_tuples, std::vector<size_t>& counts) {
+void UnchainedHashtable::count_tuples_per_slot(std::vector<HashTuple>& build_tuples, std::vector<size_t>& counts) {
 
     for (size_t i = 0; i < tuple_count; ++i) {
-        uint64_t h = build_tuples[i].hash;
-        if (h == 0 && build_tuples[i].key != 0) { // if hash was not precomputed, compute now
-            h = hash32(build_tuples[i].key);
-        }
+        uint64_t h = hash32(build_tuples[i].key);
+        build_tuples[i].hash= h;
 
         uint64_t slot = h >> shift;
         counts[slot]++;
@@ -132,17 +130,12 @@ void UnchainedHashtable::tuples_into_adj_array(const std::vector<HashTuple>& bui
     write_pos = offsets; // current write position per slot
 
     for (size_t i = 0; i < tuple_count; ++i) {
-        HashTuple t = build_tuples[i];
-        uint64_t h = t.hash; // use precomputed hash and do again the defensive check
-        if (h == 0 && build_tuples[i].key != 0) { 
-            h = hash32(build_tuples[i].key);
-            t.hash = h; 
-        }
+        uint64_t h = build_tuples[i].hash;
         // place position in adjacency array
         uint64_t slot = h >> shift;
         size_t pos = write_pos[slot];
-        tuples[pos] = t;
-        
+
+        tuples[pos] = build_tuples[i];
         write_pos[slot]++; // update write index
     }
 }
@@ -221,7 +214,11 @@ void UnchainedHashtable::produce_matches(int32_t key, size_t slot, uint64_t entr
 uint64_t UnchainedHashtable::hash32(int32_t key, uint32_t seed) {
     uint32_t ukey = static_cast<uint32_t>(key); // key as uint32 for CRC
     uint64_t k = 0x8648DBDBULL; // mixing constant from paper
+#ifdef __ARM_FEATURE_CRC32
+    uint32_t crc = __crc32cw(seed, ukey);
+#else
     uint32_t crc = _mm_crc32_u32(seed, ukey);
+#endif
     uint64_t mul = (k << 32) + 1ULL; // imul from paper to spread the 32-bit crc into 64 bits
     return static_cast<uint64_t>(crc) * mul;
 }

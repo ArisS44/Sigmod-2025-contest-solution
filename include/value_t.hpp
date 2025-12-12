@@ -29,7 +29,7 @@ class value_t {
 
     private:
 
-        //64-bit value type for late materialization that can represent NULL, int32n VARCHAR
+        // 64-bit value type for late materialization that can represent NULL, int32, VARCHAR
         // Top 2 bits(62-63) are a type tag. (00) : int32 , (01) : VARCHAR, (10) : NULL
         // int32_t -> (0-31) : int32 value, (32-61) : unused, (62-63) : type tag(00)
         // VARCHAR -> (0-19) : offset , (20-43) : page_id, (44-51) : column_id, (52-61) : table_id, (62-63) : type tag(01)

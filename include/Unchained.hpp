@@ -4,7 +4,13 @@
 
 #include <vector>
 #include <cstdint>
-#include <nmmintrin.h> // for crc32
+
+// Portable CRC32 intrinsics
+#ifdef __ARM_FEATURE_CRC32
+#include <arm_acle.h>
+#else
+#include <nmmintrin.h>
+#endif
 
 namespace Contest {
 
@@ -22,7 +28,7 @@ public:
     ~UnchainedHashtable();
 
     // Build the hashtable from build side tuples
-    void build(const std::vector<HashTuple>& build_tuples);
+    void build(std::vector<HashTuple>& build_tuples);
 
     // probe: search for key, return matching row ids from build side
     void probe(int32_t key, std::vector<uint32_t>& out);
@@ -50,7 +56,7 @@ private:
     void clear(); // delete old buffers, reset members
     void empty_directory(); // edge case, minimal empty table
     void compute_directory_params(); // directory_size, shift, allocate memory for directory and tuples
-    void count_tuples_per_slot(const std::vector<HashTuple>& build_tuples, std::vector<size_t>& counts); // first pass (how many tuples in each slot)
+    void count_tuples_per_slot(std::vector<HashTuple>& build_tuples, std::vector<size_t>& counts); // first pass (how many tuples in each slot)
     void compute_offsets_from_counts(std::vector<size_t>& counts, std::vector<size_t>& offsets); // prefix sums per slot
     // second pass, tuples into adjacency array according to their slots (write_pos holds the current write index per slot)
     void tuples_into_adj_array(const std::vector<HashTuple>& build_tuples, const std::vector<size_t>& offsets, std::vector<size_t>& write_pos);

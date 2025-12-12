@@ -201,12 +201,12 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     
     auto ret        = execute_impl(plan, plan.root);     // vector<vector<value_t>> results
 
-    // Print profiling results with nanosecond precision
     double insert_ms = total_insert_time_ns / 1000000.0;
     double lookup_ms = total_lookup_time_ns / 1000000.0;
-    std::cerr << "\n[PROFILING] Insert: " << std::fixed << std::setprecision(3) << insert_ms 
-              << " ms | Lookup: " << lookup_ms << " ms\n" << std::endl;
-
+    global_insert_time_ns += total_insert_time_ns;
+    global_lookup_time_ns += total_lookup_time_ns;
+    query_count++;
+    
     // Get output types 
     auto ret_types = plan.nodes[plan.root].output_attrs
                    | views::transform([](const auto& v) { return std::get<1>(v); })
