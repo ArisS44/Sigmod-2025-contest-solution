@@ -62,8 +62,6 @@ std::vector<std::vector<value_t>> copy_scan_lm(const ColumnarTable &table,
                                 uint16_t data_idx = 0;
                                 for(uint16_t i = 0; i<num_rows; ++i){
                                     if(get_bitmap(bitmap, i)){
-
-                                        // Store 64-bit pack instead of full string
                                         value_t ref = value_t(table_id, in_col_idx,page_idx, i);
                                         results[row_idx++][column_idx] = ref;
                                     }else{

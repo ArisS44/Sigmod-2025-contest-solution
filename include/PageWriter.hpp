@@ -38,7 +38,7 @@ class PageWriter {
         // Checks if value fits in page
         bool can_fit(const value_t& value, uint16_t varchar_len) const;
 
-        // Appends value or null to page
+        // Appends value or null to page / return the pages created by appending long string
         void append_null();
         void append_int32(int32_t x);
         void append_varchar(const char* data, uint16_t len);

@@ -17,7 +17,7 @@ value_t::value_t() {
 }
 
 value_t::value_t(int32_t value) {
-    // Cast to uint32_t first to keep negative numbers
+    // Cast to uint32_t first to keep negative numbers(needed for tests)
     data_bits = static_cast<uint64_t>(static_cast<uint32_t>(value)) | TAG_INT32;
 }
 
@@ -45,7 +45,7 @@ bool value_t::is_null() const {
 /// Getters ///
 
 int32_t value_t::get_int32() const {
-    return static_cast<int32_t>(data_bits & ~MASK_TAG); // Clear the tag bits
+    return static_cast<int32_t>(data_bits & ~MASK_TAG); 
 }
 
 uint32_t value_t::get_table_id() const {
@@ -85,7 +85,7 @@ std::string value_t::materialize(const ColumnarTable& table) const {
     uint32_t offset  = get_offset();
 
 
-    const auto& column = table.columns[col_id]; // Get the relevant column
+    const auto& column = table.columns[col_id]; 
 
 
     // Access page data (PAGE_SIZE is 8192 bytes)
@@ -139,10 +139,6 @@ std::string value_t::materialize(const ColumnarTable& table) const {
     // Take the bitmap at the end of the page for null checks
     const uint8_t* bitmap = reinterpret_cast<const uint8_t*>(page_data + PAGE_SIZE - (num_rows + 7) / 8);
 
-    // Check if the value at the given offset is null
-    // This should not happen if scans are correct (safety check)
-    if (!get_bitmap(bitmap, offset)) {return "";} 
-
     // Find which not-null entry this offset corresponds to (only not-null ones count)
     uint16_t not_null_idx = 0;
     for (uint16_t i = 0; i < offset; ++i) {
@@ -161,6 +157,6 @@ std::string value_t::materialize(const ColumnarTable& table) const {
     // End is always the current offset
     end_offset = offsets[not_null_idx];
 
-     return std::string(string_data+start_offset, string_data + end_offset);
+    return std::string(string_data+start_offset, string_data + end_offset);
     
 }

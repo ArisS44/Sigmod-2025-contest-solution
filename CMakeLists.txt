@@ -159,3 +159,8 @@ target_compile_definitions(robin_hood_tests PRIVATE RH_TESTING)
 add_executable(hopscotch_tests tests/hopscotch_unit_tests.cpp)
 target_link_libraries(hopscotch_tests PRIVATE Catch2::Catch2WithMain)
 target_include_directories(hopscotch_tests PRIVATE include)
+
+# Late materialization tests target
+add_executable(late_mat_tests ${SIGMODPC_SRC} tests/late_mat_test.cpp)
+target_link_libraries(late_mat_tests PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser Catch2::Catch2WithMain)
+target_include_directories(late_mat_tests PRIVATE include)

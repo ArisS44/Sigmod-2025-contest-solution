@@ -33,3 +33,15 @@
 - [Hopscotch Hashing](runtimes/hopscotch.txt)
 - [Cuckoo Hashing](runtimes/cuckoo.txt)
 - [std::unordered_map (baseline)](runtimes/unorderedmap.txt)
+
+---
+
+## Late Materialization 
+Με την υλοποίηση Late Materialization, δοκιμάσαμε όλες τις hash table υλοποιήσεις:
+
+| Εκδοχή                          | Insert (ms) | Lookup (ms) | Insert+Lookup (ms) | Runtime (ms) |
+|---------------------------------|------------:|------------:|-------------------:|-------------:|
+| Late Mat. - std::unordered_map  |     1747.96 |    14026.68 |            15774.63|        82744 |
+| Late Mat. - Robin Hood Hashing  |     2991.17 |    10760.36 |            13751.53|        82907 |
+| Late Mat. - Hopscotch Hashing   |     5322.62 |     8597.22 |            13919.85|        82185 |
+| Late Mat. - Cuckoo Hashing      |     2645.17 |    12770.16 |            15415.33|        84570 |

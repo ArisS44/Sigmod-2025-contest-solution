@@ -11,7 +11,7 @@
 
 // Include the appropriate hash table implementation based on compile-time flags
 
-#include <RobinHoodHash.hpp>
+#include <HopscotchHash.hpp>
 
 namespace Contest {
 
@@ -44,7 +44,7 @@ struct JoinAlgorithm {
         size_t build_size = build_left ? left.size() : right.size();
         
         //building on int32, since we either have: INT32 or VARCHAR refs.
-        RobinHood<int32_t> hash_table(build_size);
+        Hopscotch<int32_t> hash_table(build_size);
         auto insert_start = std::chrono::high_resolution_clock::now();
         if (build_left) {
             for (auto&& [idx, record]: left | views::enumerate) {
@@ -145,7 +145,7 @@ ExecuteResult execute_hash_join(const Plan&          plan,
         .left_col                            = join.left_attr,
         .right_col                           = join.right_attr,
         .output_attrs                        = output_attrs};
-
+        
     //no need for switch, we always join on int32 now.
     join_algorithm.run<int32_t>();
 
@@ -184,11 +184,11 @@ ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     
     auto ret        = execute_impl(plan, plan.root);     // vector<vector<value_t>> results
 
-    // Print profiling results with nanosecond precision
     double insert_ms = total_insert_time_ns / 1000000.0;
     double lookup_ms = total_lookup_time_ns / 1000000.0;
-    std::cerr << "\n[PROFILING] Insert: " << std::fixed << std::setprecision(3) << insert_ms 
-              << " ms | Lookup: " << lookup_ms << " ms\n" << std::endl;
+    global_insert_time_ns += total_insert_time_ns;
+    global_lookup_time_ns += total_lookup_time_ns;
+    query_count++;
 
     // Get output types 
     auto ret_types = plan.nodes[plan.root].output_attrs
@@ -207,6 +207,7 @@ void* build_context() {
 }
 
 void destroy_context([[maybe_unused]] void* context) {
+    
     // Print summary at the end of all queries
     if (query_count > 0) {
         double total_insert_ms = global_insert_time_ns / 1000000.0;

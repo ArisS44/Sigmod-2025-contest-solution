@@ -15,7 +15,7 @@ void ColumnWriter::new_page() {
 }
 
 
-// Appends a value to the column and modifies the page through PageWriter
+// Appends a value to the column and modifies the current page through PageWriter
 void ColumnWriter::append(const value_t& value, const std::vector<ColumnarTable>& input_tables) {
 
     // if value_t is VARCHAR, materialize it
@@ -34,7 +34,7 @@ void ColumnWriter::append(const value_t& value, const std::vector<ColumnarTable>
         if (current != nullptr) {
             pages.push_back(current);
         }
-        new_page();                                   // create new
+        new_page();                                   
     }
 
     // Append value based on type
@@ -44,16 +44,13 @@ void ColumnWriter::append(const value_t& value, const std::vector<ColumnarTable>
     else if (value.is_int32()) {
         current_writer->append_int32(value.get_int32());
     }
-    else { 
-        // long string page
-        // we finalize 
+    else { // varchar
         if (len > PAGE_SIZE - 7) {
             // get all pages needed for long string and append them in column's pages
             std::vector<Page*> long_pages = current_writer->append_long_page(varchar.data(), len);
             for (Page* long_page : long_pages) {
                 pages.push_back(long_page);
             }
-            // create new page
             new_page();
         }
         else {
