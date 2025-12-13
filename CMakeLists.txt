@@ -173,7 +173,7 @@ target_link_libraries(late_mat_tests PRIVATE Catch2::Catch2WithMain fmt re2 rang
 target_include_directories(late_mat_tests PRIVATE include)
 
 # Column_t tests target
-add_executable(column_t_tests tests/column_t_tests.cpp)
+add_executable(column_t_tests tests/column_t_tests.cpp src/value_t.cpp src/column_to_table.cpp src/ColumnWriter.cpp src/PageWriter.cpp)
 target_link_libraries(column_t_tests PRIVATE Catch2::Catch2WithMain fmt re2 range-v3)
 target_include_directories(column_t_tests PRIVATE include)
 
