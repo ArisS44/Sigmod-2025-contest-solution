@@ -12,6 +12,23 @@ inline bool get_bitmap(const uint8_t* bitmap, uint16_t idx) {
     return bitmap[byte_idx] & (1u << bit);
 }
 
+//Utility function to find if a int32 page is null free
+bool int32_null_free(const Column &column){
+    if(column.type != DataType::INT32) return false;
+
+    for(auto *ptr : column.pages){
+        const uint8_t *page = reinterpret_cast<const uint8_t*>(ptr->data);
+        uint16_t num_rows = *reinterpret_cast<const uint16_t*>(page);
+        uint16_t num_not_null = *reinterpret_cast<const uint16_t*>(page + 2);
+
+        if(num_rows != num_not_null){
+            return false;
+        }
+    }
+
+    return true;
+}
+
 std::vector<column_t> copy_scan_lm(const ColumnarTable &table,
     const std::vector<std::tuple<size_t,DataType>>& output_attrs, size_t table_id){
         namespace views = ranges::views;
@@ -29,20 +46,27 @@ std::vector<column_t> copy_scan_lm(const ColumnarTable &table,
                 for(auto* page : column.pages | views::transform([](auto* page) {return page->data;})){
                     switch(column.type){
                         case DataType:: INT32:{
-                            // Direct copy for INT32
-                            auto num_rows = *reinterpret_cast<uint16_t*>(page);
-                            auto* data_begin = reinterpret_cast<int32_t*>(page + 4);
-                            auto* bitmap = reinterpret_cast<uint8_t*>(page + PAGE_SIZE - (num_rows + 7) / 8);
-                            uint16_t data_idx = 0;
-                            for(uint16_t i = 0; i < num_rows ; ++i){
-                                if(get_bitmap(bitmap, i)){
-                                    auto value = data_begin[data_idx++]; 
-                                    results[column_idx].push_back(value_t(value));
-                                }else{
-                                    results[column_idx].push_back(value_t());
+                            //check to see if we can directly pass the column
+                            if(int32_null_free(column)){
+                                //zero copy, referencing original pages directly
+                                results[column_idx] = column_t(column, table.num_rows);
+                            }else{
+
+                                // Direct copy for INT32
+                                auto num_rows = *reinterpret_cast<uint16_t*>(page);
+                                auto* data_begin = reinterpret_cast<int32_t*>(page + 4);
+                                auto* bitmap = reinterpret_cast<uint8_t*>(page + PAGE_SIZE - (num_rows + 7) / 8);
+                                uint16_t data_idx = 0;
+                                for(uint16_t i = 0; i < num_rows ; ++i){
+                                    if(get_bitmap(bitmap, i)){
+                                        auto value = data_begin[data_idx++]; 
+                                        results[column_idx].push_back(value_t(value));
+                                    }else{
+                                        results[column_idx].push_back(value_t());
+                                    }
                                 }
+                                break;
                             }
-                            break;
 
                         }
                         case DataType::VARCHAR:{
