@@ -135,32 +135,48 @@ class Hopscotch : public HashMultiMap<Key>{
                 }
 
                 // Search backwards from free_bucket for an item to displace
-                // Look for a bucket (candidate) whose item can move to free_bucket
+                // Look for a bucket (candidate) whose neighborhood contains free_bucket
+                // and that has an item we can move forward into free_bucket
                 bool found = false;
-                for (uint32_t move_dist = H - 1; move_dist > 0; --move_dist) {
-
-                    // candidate = free_bucket - move_dist (with wraparound)
-                    size_t candidate = (free_bucket + hashtable.size() - move_dist) & mask;
-
-                    // Check hop_info bitmap to see if this specific offset bit is set
-                    if (hashtable[candidate].hop_info & (1ULL << move_dist)) {
-                        // There's an item at position free_bucket - move_dist that belongs to candidate
-                        // We can move it to free_bucket
-                        size_t move_from = (candidate + move_dist) & mask;
-
-                        // move item from move_from to free_bucket
-                        hashtable[free_bucket] = std::move(hashtable[move_from]);
-                        hashtable[move_from].occupied = false;
+                for (uint32_t dist_to_free = H - 1; dist_to_free > 0; --dist_to_free) {
+                    
+                    // candidate is a bucket where free_bucket is within its neighborhood
+                    // candidate + dist_to_free = free_bucket, so candidate = free_bucket - dist_to_free
+                    size_t candidate = (free_bucket + hashtable.size() - dist_to_free) & mask;
+                    
+                    uint64_t hop_info = hashtable[candidate].hop_info;
+                    
+                    // Skip if candidate has no items in its neighborhood
+                    if (hop_info == 0) continue;
+                    
+                    // Look for ANY item in candidate's neighborhood that is BEFORE free_bucket
+                    // Such an item can be moved forward into free_bucket
+                    while (hop_info != 0) {
+                        uint32_t item_offset = __builtin_ctzll(hop_info);  // Position of item relative to candidate
                         
-                        // Update hop_info bitmap for candidate (the item's home bucket)
-                        hashtable[candidate].hop_info &= ~(1ULL << move_dist);     // Clear old position bit
-                        hashtable[candidate].hop_info |= (1ULL << (H - 1)); // Set new position bit at max distance
+                        // item_offset < dist_to_free means the item is BEFORE free_bucket
+                        // (because free_bucket is at offset dist_to_free from candidate)
+                        if (item_offset < dist_to_free) {
+                            size_t move_from = (candidate + item_offset) & mask;
+                            
+                            // Move item from move_from to free_bucket
+                            hashtable[free_bucket] = std::move(hashtable[move_from]);
+                            hashtable[move_from].occupied = false;
+                            
+                            // Update hop_info bitmap for candidate
+                            hashtable[candidate].hop_info &= ~(1ULL << item_offset);  // Clear old position bit
+                            hashtable[candidate].hop_info |= (1ULL << dist_to_free);  // Set new position bit
+                            
+                            // The vacated position (move_from) is now our new empty slot
+                            free_bucket = move_from;
+                            found = true;
+                            break;
+                        }
                         
-                        // The vacated position (move_from) is now our new empty slot
-                        free_bucket = move_from;
-                        found = true;
-                        break;
+                        hop_info &= (hop_info - 1);  // Clear lowest set bit and continue
                     }
+                    
+                    if (found) break;
                 }
 
                 // If no movable item found, table is too full
