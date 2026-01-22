@@ -40,29 +40,21 @@ namespace Contest {
     };
 
     // Level 1: Global allocator
-    // used by all threads
-    // allocates Large Chunks of 2MB to threads
+    // used by all threads : allocates Large Chunks of 2MB to threads
+    // the chunk tracking is done per-thread in SlabAllocator
     class GlobalAllocator {
-        
-        private:
-
-            std::vector<void*> large_chunks;  // pointers to the large chunks
-            std::atomic<size_t> next_chunk_index;   // atomic because its used by many threads
         
         public:
 
             // Constructor,Destructor
-            GlobalAllocator();
-            ~GlobalAllocator();
-
-            // Allocates n large chunks for a thread, called at the start
-            void preallocate_large_chunks(size_t n);
+            GlobalAllocator() = default;
+            ~GlobalAllocator() = default;
 
             // Allocates a new large chunk for the thread that needs it, called inside threads
             void* allocate_large_chunk();
 
-            // frees large chunks after done building the adjacency array in the hash table
-            void free_large_chunks();
+            // frees a large chunk
+            void free_large_chunk(void* ptr);
     };
 
     // Level 2: per-thread Bump allocator
@@ -133,11 +125,13 @@ namespace Contest {
             Level2BumpAllocator level2;
             Level3BumpAllocator level3[PARTITION_NUM];    // one Level3 allocator for each partition
             size_t tuples_in_partition[PARTITION_NUM];
+            std::vector<void*> my_large_chunks;          // tracks thread's large chunks
 
         public:
 
             // constructor using a reference to the global allocator
             explicit SlabAllocator(GlobalAllocator& global_allocator);
+            ~SlabAllocator();
 
             // consume a HashTuple and store it using the 3 level memory system
             void consume_tuple(HashTuple tuple);
