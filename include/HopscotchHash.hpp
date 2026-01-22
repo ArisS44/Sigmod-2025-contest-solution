@@ -141,7 +141,6 @@ class Hopscotch : public HashMultiMap<Key>{
                 for (uint32_t dist_to_free = H - 1; dist_to_free > 0; --dist_to_free) {
                     
                     // candidate is a bucket where free_bucket is within its neighborhood
-                    // candidate + dist_to_free = free_bucket, so candidate = free_bucket - dist_to_free
                     size_t candidate = (free_bucket + hashtable.size() - dist_to_free) & mask;
                     
                     uint64_t hop_info = hashtable[candidate].hop_info;
@@ -149,13 +148,12 @@ class Hopscotch : public HashMultiMap<Key>{
                     // Skip if candidate has no items in its neighborhood
                     if (hop_info == 0) continue;
                     
-                    // Look for ANY item in candidate's neighborhood that is BEFORE free_bucket
-                    // Such an item can be moved forward into free_bucket
+                    // Look for items in candidate's neighborhood that are before free_bucket
                     while (hop_info != 0) {
-                        uint32_t item_offset = __builtin_ctzll(hop_info);  // Position of item relative to candidate
+                        // check only the set bits
+                        uint32_t item_offset = __builtin_ctzll(hop_info);  
                         
-                        // item_offset < dist_to_free means the item is BEFORE free_bucket
-                        // (because free_bucket is at offset dist_to_free from candidate)
+                        // procceed with the move if the item is before the free bucket
                         if (item_offset < dist_to_free) {
                             size_t move_from = (candidate + item_offset) & mask;
                             
@@ -173,7 +171,7 @@ class Hopscotch : public HashMultiMap<Key>{
                             break;
                         }
                         
-                        hop_info &= (hop_info - 1);  // Clear lowest set bit and continue
+                        hop_info &= (hop_info - 1);  
                     }
                     
                     if (found) break;
