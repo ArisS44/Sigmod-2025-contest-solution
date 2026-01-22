@@ -41,14 +41,154 @@ namespace Contest{
     }
 
     // frees large chunks after done building the adjacency array in the hash table
-    void free_large_chunk(void* ptr) {
-        free(ptr);
+    void GlobalAllocator::free_large_chunk(void* ptr) {
+        std::free(ptr);
     }
 
     ///// Level 2 Bump Allocator /////
 
+    // Constructor
+    Level2BumpAllocator::Level2BumpAllocator()
+     :  current_large_chunk(nullptr),
+        large_chunk_offset(0),
+        large_chunk_remaining(0) {}
 
+    // Gets new large chunk allocated from Level 1
+    void Level2BumpAllocator::add_large_chunk(void* new_large_chunk) {
+        current_large_chunk = reinterpret_cast<uint8_t*>(new_large_chunk);
+        large_chunk_offset = 0;
+        large_chunk_remaining = LARGE_CHUNK_SIZE;
+    }
 
+    // Current large chunk's remaining bytes
+    size_t Level2BumpAllocator::remaining_bytes() const {
+        return large_chunk_remaining;
+    }
+
+    // carve a Small Chunk inside the current Large Chunk
+    SmallChunk* Level2BumpAllocator::allocate_small_chunk() {
+        void* small_chunk_mem = current_large_chunk + large_chunk_offset;
+        large_chunk_offset += SMALL_CHUNK_SIZE;
+        large_chunk_remaining -= SMALL_CHUNK_SIZE;
+        return SmallChunk::allocate_at_mem(small_chunk_mem);
+    }
+
+    ///// Level 3 Bump Allocator /////
+
+    // Constructor
+    Level3BumpAllocator::Level3BumpAllocator()
+     :  first_chunk(nullptr),
+        last_chunk(nullptr),
+        current_chunk(nullptr) {}
+
+    // Getters
+    SmallChunk* Level3BumpAllocator::get_first() const { 
+    return first_chunk; 
+    }
+
+    SmallChunk* Level3BumpAllocator::get_last() const { 
+    return last_chunk; 
+    }
+
+    SmallChunk* Level3BumpAllocator::get_current() const { 
+    return current_chunk; 
+    }
+
+    // Gets new small chunk allocated from level 2
+    void Level3BumpAllocator::add_small_chunk(SmallChunk* new_small_chunk) {
+        if (first_chunk == nullptr) {
+            first_chunk = new_small_chunk;
+            last_chunk = new_small_chunk;
+            current_chunk = new_small_chunk;
+        }
+        else {
+            last_chunk->next = new_small_chunk;
+            last_chunk = new_small_chunk;
+            current_chunk = new_small_chunk;   
+        }
+    }
+
+    /// Current small chunk's remaining bytes
+    size_t Level3BumpAllocator::remaining_bytes() const {
+        if (current_chunk == nullptr) {
+            return 0;
+        }
+        return current_chunk->remaining_bytes();
+    }
+
+    // carve a HashTuple inside the current Small Chunk
+    HashTuple* Level3BumpAllocator::allocate_hash_tuple() {
+        return current_chunk->allocate_tuple();
+    }
+
+    // merge another small chunk list from a partition, to this one
+    void Level3BumpAllocator::merge(Level3BumpAllocator& other_partition) {
+        
+        // empty other partition
+        if (other_partition.first_chunk == nullptr) {
+            return;
+        }
+
+        // empty main partition
+        if (first_chunk == nullptr) {
+            first_chunk = other_partition.first_chunk;
+            last_chunk = other_partition.last_chunk;
+        }
+        else {   // both partitions have tuples
+            last_chunk->next = other_partition.first_chunk;
+            last_chunk = other_partition.last_chunk;
+        }
+
+        // make the other partition that got merged null
+        other_partition.first_chunk   = nullptr;
+        other_partition.last_chunk    = nullptr;
+        other_partition.current_chunk = nullptr;
+    }
+
+    ///// Slab Allocator /////
+
+    // constructor using a reference to the global allocator
+    SlabAllocator::SlabAllocator(GlobalAllocator& global_allocator) 
+      : level1(global_allocator), level2() {
+        
+        for (size_t i = 0; i < PARTITION_NUM; i++) {
+            tuples_in_partition[i] = 0;
+        }
+    }
+    
+    SlabAllocator::~SlabAllocator() {
+        for (void* large_chunk : my_large_chunks) {
+            level1.free_large_chunk(large_chunk);
+        }
+    }
+
+    // getters
+    Level3BumpAllocator& SlabAllocator::get_level3(size_t partition_idx) {
+        return level3[partition_idx];
+    }
+
+    size_t SlabAllocator::get_count(size_t partition_idx) const {
+        return tuples_in_partition[partition_idx];
+    }
+
+    // consume tuples
+    // follows exactly the logic of the paper
+    void SlabAllocator::consume_tuple(HashTuple tuple) {
+
+        uint64_t partition = tuple.hash >> (64 - PARTITION_BITS);
+
+        if (level3[partition].remaining_bytes() < sizeof(HashTuple)) {
+            if (level2.remaining_bytes() < SMALL_CHUNK_SIZE) {
+                void* large_chunk = level1.allocate_large_chunk();
+                my_large_chunks.push_back(large_chunk);
+                level2.add_large_chunk(large_chunk);
+            }
+            level3[partition].add_small_chunk(level2.allocate_small_chunk());
+        }
+
+        *level3[partition].allocate_hash_tuple() = tuple;
+
+        tuples_in_partition[partition] += 1;
+
+    } 
 }
-
-

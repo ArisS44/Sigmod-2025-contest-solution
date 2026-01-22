@@ -15,6 +15,17 @@ namespace Contest {
     constexpr size_t LARGE_CHUNK_SIZE = 2 * 1024 * 1024; // 2MB
     constexpr size_t SMALL_CHUNK_SIZE = 8 * 1024;        // 8KB
     constexpr size_t PARTITION_NUM = 8;
+    // compute log2 at compile time for power of 3 values
+    constexpr size_t log2_constexpr(size_t partition_num) {
+        size_t bits = 0;
+        while (partition_num > 1) {
+            partition_num >>= 1;
+            ++bits;
+        }
+        return bits;
+    }
+    constexpr size_t PARTITION_BITS = log2_constexpr(PARTITION_NUM);
+
 
     // Small chunk struct
     // It contains a header with its capacity,size and the next chunk
