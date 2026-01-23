@@ -1,6 +1,7 @@
 // slab_allocator.cpp
 
 #include <cstdlib>
+#include <algorithm>
 #include "slab_allocator.hpp"
 
 namespace Contest{
@@ -35,13 +36,52 @@ namespace Contest{
 
     ///// Level 1 Global Allocator /////
 
+    // Constructor
+    GlobalAllocator::GlobalAllocator(size_t build_rows) {
+        
+        // preallocates memory for each thread
+        size_t estimated_bytes = build_rows * sizeof(HashTuple) * 3 / 2;
+        region_size = ((estimated_bytes / THREADS_NUM) + LARGE_CHUNK_SIZE - 1) / LARGE_CHUNK_SIZE * LARGE_CHUNK_SIZE;
+        region_size = std::max(region_size, LARGE_CHUNK_SIZE);  // obviously not used in our context, just good practise
+        total_size = region_size * THREADS_NUM;
+        regions = static_cast<uint8_t*>(aligned_alloc(64, total_size));
+
+        for (size_t i = 0; i < THREADS_NUM; i++) {
+            region_offsets[i] = 0;
+        }
+    }
+
+    // Destructor
+    GlobalAllocator::~GlobalAllocator() {
+        std::free(regions);
+    }
+
     // Allocates a new large chunk for the thread that needs it, called inside threads
-    void* GlobalAllocator::allocate_large_chunk() {
+    void* GlobalAllocator::allocate_large_chunk(size_t thread_id) {
+        
+        // returns memory from preallocated area
+        size_t region_start = thread_id * region_size; 
+        size_t& region_offset = region_offsets[thread_id];
+
+        if (region_offset + LARGE_CHUNK_SIZE <= region_size) {
+            void* new_large_chunk = regions + region_start + region_offset;
+            region_offset += LARGE_CHUNK_SIZE;
+            return new_large_chunk;
+        }
+        
+        // Allocates new large chunk if thread's region has been depleted
         return aligned_alloc(64, LARGE_CHUNK_SIZE);
     }
 
     // frees large chunks after done building the adjacency array in the hash table
     void GlobalAllocator::free_large_chunk(void* ptr) {
+        uint8_t* p = static_cast<uint8_t*>(ptr);
+
+        // preallocated regions are handled in destructor
+        if (p >= regions && p < regions + total_size) {
+            return;
+        }
+
         std::free(ptr);
     }
 
@@ -148,8 +188,8 @@ namespace Contest{
     ///// Slab Allocator /////
 
     // constructor using a reference to the global allocator
-    SlabAllocator::SlabAllocator(GlobalAllocator& global_allocator) 
-      : level1(global_allocator), level2() {
+    SlabAllocator::SlabAllocator(GlobalAllocator& global_allocator, size_t thread_id) 
+      : level1(global_allocator), level2(), my_thread_id(thread_id) {
         
         for (size_t i = 0; i < PARTITION_NUM; i++) {
             tuples_in_partition[i] = 0;
@@ -179,7 +219,7 @@ namespace Contest{
 
         if (level3[partition].remaining_bytes() < sizeof(HashTuple)) {
             if (level2.remaining_bytes() < SMALL_CHUNK_SIZE) {
-                void* large_chunk = level1.allocate_large_chunk();
+                void* large_chunk = level1.allocate_large_chunk(my_thread_id);
                 my_large_chunks.push_back(large_chunk);
                 level2.add_large_chunk(large_chunk);
             }

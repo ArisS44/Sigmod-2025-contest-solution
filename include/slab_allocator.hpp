@@ -12,10 +12,11 @@
 namespace Contest {
 
     // constants
-    constexpr size_t LARGE_CHUNK_SIZE = 2 * 1024 * 1024; // 2MB
+    constexpr size_t LARGE_CHUNK_SIZE = 4 * 1024 * 1024; // 4MB
     constexpr size_t SMALL_CHUNK_SIZE = 8 * 1024;        // 8KB
     constexpr size_t PARTITION_NUM = 8;
-    // compute log2 at compile time for power of 3 values
+    constexpr size_t THREADS_NUM   = 8;
+    // compute log2 at compile time for power of 2 values
     constexpr size_t log2_constexpr(size_t partition_num) {
         size_t bits = 0;
         while (partition_num > 1) {
@@ -55,14 +56,21 @@ namespace Contest {
     // the chunk tracking is done per-thread in SlabAllocator
     class GlobalAllocator {
         
+        private:
+
+            uint8_t* regions;     // huge preallocated memory block that contains a region for each thread
+            size_t total_size;
+            size_t region_size;
+            size_t region_offsets[THREADS_NUM];  // where its thread is in its region
+
         public:
 
             // Constructor,Destructor
-            GlobalAllocator() = default;
-            ~GlobalAllocator() = default;
+            explicit GlobalAllocator(size_t build_rows);
+            ~GlobalAllocator();
 
             // Allocates a new large chunk for the thread that needs it, called inside threads
-            void* allocate_large_chunk();
+            void* allocate_large_chunk(size_t thread_id);
 
             // frees a large chunk
             void free_large_chunk(void* ptr);
@@ -137,11 +145,12 @@ namespace Contest {
             Level3BumpAllocator level3[PARTITION_NUM];    // one Level3 allocator for each partition
             size_t tuples_in_partition[PARTITION_NUM];
             std::vector<void*> my_large_chunks;          // tracks thread's large chunks
+            size_t my_thread_id;                        // helps get memory from level 1
 
         public:
 
             // constructor using a reference to the global allocator
-            explicit SlabAllocator(GlobalAllocator& global_allocator);
+            explicit SlabAllocator(GlobalAllocator& global_allocator, size_t thread_id);
             ~SlabAllocator();
 
             // consume a HashTuple and store it using the 3 level memory system

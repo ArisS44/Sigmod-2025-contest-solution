@@ -181,3 +181,8 @@ target_include_directories(column_t_tests PRIVATE include)
 add_executable(unchained_tests src/Unchained.cpp tests/unchained_tests.cpp)
 target_link_libraries(unchained_tests PRIVATE Catch2::Catch2WithMain)
 target_include_directories(unchained_tests PRIVATE include)
+
+# Slab allocator tests target
+add_executable(slab_allocator_tests src/slab_allocator.cpp src/Unchained.cpp tests/slab_allocator_tests.cpp)
+target_link_libraries(slab_allocator_tests PRIVATE Catch2::Catch2WithMain)
+target_include_directories(slab_allocator_tests PRIVATE include)
