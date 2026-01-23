@@ -186,3 +186,8 @@ target_include_directories(unchained_tests PRIVATE include)
 add_executable(slab_allocator_tests src/slab_allocator.cpp src/Unchained.cpp tests/slab_allocator_tests.cpp)
 target_link_libraries(slab_allocator_tests PRIVATE Catch2::Catch2WithMain)
 target_include_directories(slab_allocator_tests PRIVATE include)
+
+# Parallel probing tests target
+add_executable(parallel_probing_tests tests/parallel_probing_tests.cpp src/parallel_probing.cpp src/Unchained.cpp src/value_t.cpp)
+target_link_libraries(parallel_probing_tests PRIVATE Catch2::Catch2WithMain pthread fmt range-v3 re2 )
+target_include_directories(parallel_probing_tests PRIVATE include)

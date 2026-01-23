@@ -20,7 +20,7 @@ struct thread_results{
 
     void init(size_t num_col){
         columns.clear();
-        columns.reserve();
+        columns.reserve(num_col);
         for(size_t i = 0; i < num_col; ++i){
             columns.emplace_back();
         }
@@ -28,7 +28,7 @@ struct thread_results{
 };
 
 //main parallel probe function
-void parallel_probe(const UnchainedHashtable& hash_table,
+void parallel_probe( UnchainedHashtable& hash_table,
                     const column_t& probe_key_col,
                     size_t probe_rows,
                     std::vector<column_t>& left,
@@ -39,7 +39,7 @@ void parallel_probe(const UnchainedHashtable& hash_table,
 
 //single threaded probe worker function called by each thread
 void probe_worker(size_t thread_id,
-                  const UnchainedHashtable &hash_table,
+                   UnchainedHashtable &hash_table,
                   const column_t& probe_key_col,
                   size_t probe_rows,
                   std::vector<column_t>& left,

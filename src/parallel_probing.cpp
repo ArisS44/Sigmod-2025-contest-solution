@@ -4,7 +4,7 @@ namespace Contest{
 
 //its implementation matches probing in execute.cpp
 void probe_worker(size_t thread_id,
-                  const UnchainedHashtable &hash_table,
+                  UnchainedHashtable &hash_table,
                   const column_t& probe_key_col,
                   size_t probe_rows,
                   std::vector<column_t>& left,
@@ -76,7 +76,7 @@ void aggregate_results(std::array<thread_results, THREADS_NUM>& thread_local_res
     }
 }
 
-void parallel_probe(const UnchainedHashtable& hash_table,
+void parallel_probe( UnchainedHashtable& hash_table,
                     const column_t& probe_key_col,
                     size_t probe_rows,
                     std::vector<column_t>& left,
@@ -100,7 +100,7 @@ void parallel_probe(const UnchainedHashtable& hash_table,
     std::thread threads[THREADS_NUM];
     for(size_t i = 0; i < THREADS_NUM; ++i){
         threads[i] = std::thread(probe_worker, i,
-            std::cref(hash_table),
+            std::ref(hash_table),
             std::cref(probe_key_col),
             probe_rows,
             std::ref(left),
