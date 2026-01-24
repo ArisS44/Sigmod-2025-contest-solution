@@ -186,3 +186,14 @@ target_include_directories(unchained_tests PRIVATE include)
 add_executable(slab_allocator_tests src/slab_allocator.cpp src/Unchained.cpp tests/slab_allocator_tests.cpp)
 target_link_libraries(slab_allocator_tests PRIVATE Catch2::Catch2WithMain)
 target_include_directories(slab_allocator_tests PRIVATE include)
+
+# Tuple collector tests target
+add_executable(tuple_collector_tests 
+    src/tuple_collector.cpp 
+    src/slab_allocator.cpp 
+    src/Unchained.cpp 
+    src/value_t.cpp
+    tests/tuple_collector_tests.cpp
+)
+target_link_libraries(tuple_collector_tests PRIVATE Catch2::Catch2WithMain fmt range-v3 re2)
+target_include_directories(tuple_collector_tests PRIVATE include)

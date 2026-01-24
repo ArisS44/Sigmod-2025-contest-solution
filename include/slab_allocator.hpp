@@ -154,7 +154,7 @@ namespace Contest {
             ~SlabAllocator();
 
             // consume a HashTuple and store it using the 3 level memory system
-            void consume_tuple(HashTuple tuple);
+            void consume_tuple(HashTuple const& tuple);
 
             // getters
             Level3BumpAllocator& get_level3(size_t partition_idx);
