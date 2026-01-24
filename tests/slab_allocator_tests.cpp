@@ -1,6 +1,7 @@
 // Tests for 3-level Slab Allocator
 #include <catch2/catch_test_macros.hpp>
 #include "../include/slab_allocator.hpp"
+#include "../include/Unchained.hpp"
 #include <vector>
 
 using namespace Contest;

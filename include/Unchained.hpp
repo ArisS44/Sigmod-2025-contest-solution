@@ -4,7 +4,6 @@
 
 #include <vector>
 #include <cstdint>
-#include "tuple_collector.hpp"
 
 // Portable CRC32 intrinsics
 #ifdef __ARM_FEATURE_CRC32
@@ -15,14 +14,17 @@
 
 namespace Contest {
 
-constexpr size_t PARTITION_NUM = 8;
-
 // Entry stored in unchained hashtable
 struct HashTuple {
     uint64_t hash;      // 64 bit hash of key
     int32_t key;        // join key
     uint32_t row_id;    // row index in the build-side hashtable
 };
+
+// Forward declarations (defined in tuple_collector.hpp)
+struct PartitionTuples;
+struct CollectedTuples;
+
 
 class UnchainedHashtable {
 public:

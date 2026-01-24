@@ -14,6 +14,8 @@
 // Include the appropriate hash table implementation based on compile-time flags
 
 #include "Unchained.hpp"
+#include "tuple_collector.hpp"
+#include "parallel_probing.hpp"
 
 namespace Contest {
 
@@ -49,96 +51,50 @@ struct JoinAlgorithm {
         
         // Initialize hash table with size based on build side
         size_t build_rows = build_left ? left_rows : right_rows;
+        size_t probe_rows = build_left ? right_rows : left_rows;
 
         // Build side key column
         const column_t& build_key_col = build_left ? left[left_col] : right[right_col];
 
-        // 1. Build phase, collect tuples from build side and build unchained for fast lookups
-        std::vector<HashTuple> build_tuples;
-        build_tuples.reserve(build_rows);
-        UnchainedHashtable hash_table;
+        // Probe side key column
+        const column_t& probe_key_col = build_left ? right[right_col] : left[left_col];
+        
+        // 1. Parallel build phase
+        
+        // Start timer
         auto insert_start = std::chrono::high_resolution_clock::now();
-        for(size_t row_idx = 0; row_idx < build_rows; ++row_idx){
-            value_t key_value = build_key_col[row_idx];
-            if (!key_value.is_int32()) {continue;}
-            
-            int32_t key = key_value.get_int32();
-            HashTuple t;
-            t.key = key;
-            t.row_id = static_cast<uint32_t>(row_idx);
-            t.hash = 0;
-            build_tuples.push_back(t);
-        }
+        
+        // Slab allocator for each thread 
+        GlobalAllocator level1(build_rows);
+        Slabs slabs = create_slabs(level1);
 
-        // build_tuples is filled, now hash table can be built
-        hash_table.build(build_tuples);
+        // Parallel tuple collection with work stealing
+        collect_tuples_parallel(slabs, build_key_col, build_rows);
+
+        // Single thread partition merge 
+        CollectedTuples collected = merge_partitions(slabs);
+
+        // Build hash table in parallel
+        UnchainedHashtable hash_table;
+        hash_table.build_parallel(collected);
+
+        // end timer
         auto insert_end = std::chrono::high_resolution_clock::now();
         total_insert_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(insert_end - insert_start).count();
 
-        // 2. Probe phase, for each probe row we find matching build rows via hashtable
+        // 2. Parallel probe phase
+
+        // start timer
         auto lookup_start = std::chrono::high_resolution_clock::now();
-        std::vector<uint32_t> matches; // vector reused in each probe for matches
 
-        if (build_left) {
-            const column_t& right_key_col = right[right_col];
-            for(size_t right_idx = 0; right_idx < right_rows; ++right_idx) {
-                value_t key_value = right_key_col[right_idx];
-                if (!key_value.is_int32()) {continue;}
-                int32_t key = key_value.get_int32();
-                
-                matches.clear(); 
-                hash_table.probe(key, matches);
-                if (matches.empty()) {continue;}
+        parallel_probe(hash_table, probe_key_col, probe_rows, left, right,
+                       build_left, output_attrs, results);
 
-                // for each matching left row, produce joined results
-                for (uint32_t left_idx : matches) {
-                    for (size_t output_col =0; output_col < output_attrs.size(); ++output_col) {
-                        auto [col_idx, _] = output_attrs[output_col];
-
-                        if (col_idx < left.size()) {
-                            results[output_col].push_back(left[col_idx][left_idx]);
-                        }
-                        else {
-                            size_t right_col_idx = col_idx - left.size();
-                            results[output_col].push_back(right[right_col_idx][right_idx]);
-                        }
-                    }
-                }
-
-            }
-        }
-        else {
-            const column_t& left_key_col = left[left_col];
-            for(size_t left_idx = 0; left_idx < left_rows; ++left_idx) {
-                value_t key_value = left_key_col[left_idx];
-                if (!key_value.is_int32()) {continue;}
-                int32_t key = key_value.get_int32();
-                
-                matches.clear();
-                hash_table.probe(key, matches);
-                if (matches.empty()) {continue;}
-
-                // for each matching right row, produce joined results
-                for (uint32_t right_idx : matches) {
-                    for (size_t output_col =0; output_col < output_attrs.size(); ++output_col) {
-                        auto [col_idx, _] = output_attrs[output_col];
-
-                        if (col_idx < left.size()) {
-                            results[output_col].push_back(left[col_idx][left_idx]);
-                        }
-                        else {
-                            size_t right_col_idx = col_idx - left.size();
-                            results[output_col].push_back(right[right_col_idx][right_idx]);
-                        }
-                    }
-                }
-
-            }
-        }
-
+        
+        // end timer
         auto lookup_end = std::chrono::high_resolution_clock::now();
         total_lookup_time_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(lookup_end - lookup_start).count();
-        
+
     }
 };
 

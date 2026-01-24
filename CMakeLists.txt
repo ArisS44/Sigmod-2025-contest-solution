@@ -187,7 +187,8 @@ add_test_target(hopscotch_tests
 )
 
 add_test_target(unchained_tests
-    SOURCES src/Unchained.cpp tests/unchained_tests.cpp
+    SOURCES src/Unchained.cpp src/slab_allocator.cpp tests/unchained_tests.cpp
+    LIBS fmt re2
 )
 
 # =============================================================================
@@ -196,6 +197,7 @@ add_test_target(unchained_tests
 
 add_test_target(slab_allocator_tests
     SOURCES src/slab_allocator.cpp src/Unchained.cpp tests/slab_allocator_tests.cpp
+    LIBS fmt re2
 )
 
 add_test_target(tuple_collector_tests
@@ -208,11 +210,22 @@ add_test_target(tuple_collector_tests
     LIBS fmt range-v3 re2
 )
 
+add_test_target(parallel_build_tests
+    SOURCES
+        tests/parallel_build_tests.cpp
+        src/tuple_collector.cpp
+        src/slab_allocator.cpp
+        src/Unchained.cpp
+        src/value_t.cpp
+    LIBS fmt range-v3 re2
+)
+
 add_test_target(parallel_probing_tests
     SOURCES
         tests/parallel_probing_tests.cpp
         src/parallel_probing.cpp
         src/Unchained.cpp
+        src/slab_allocator.cpp
         src/value_t.cpp
     LIBS pthread fmt range-v3 re2
 )

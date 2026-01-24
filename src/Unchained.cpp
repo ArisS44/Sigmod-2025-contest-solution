@@ -70,6 +70,7 @@ void UnchainedHashtable::build_parallel(const CollectedTuples& collected_tuples)
     for (size_t p = 1; p < PARTITION_NUM; ++p) {
         base_index[p] = base_index[p-1]+ collected_tuples.partitions[p-1].tuple_count;
     }
+    
 
     // one thread per partition
     std::thread threads[PARTITION_NUM];
@@ -116,9 +117,13 @@ void UnchainedHashtable::clear() {
 // Edge case, create minimal empty table
 void UnchainedHashtable::empty_directory() {
     directory_size = 1;
-    directory = new uint64_t[directory_size];
+    directory_raw = new uint64_t[directory_size + 1];
+    std::fill(directory_raw, directory_raw + directory_size + 1, 0);
+    directory = directory_raw + 1;
+    tuples = nullptr;
+    directory[-1] = 0;
     directory[0] = 0;
-    shift = 64; // never used
+    shift = 64;
 }
 
 // Single threaded build helpers, not used
@@ -136,9 +141,13 @@ void UnchainedHashtable::compute_directory_params() {
     shift = 64 -k;
 
     // Directory and tuples buffer mem allocations
-    directory = new uint64_t[directory_size];
-    std::fill(directory, directory+ directory_size, 0);
+    directory_raw = new uint64_t[directory_size + 1];
+    std::fill(directory_raw, directory_raw + directory_size + 1, 0);
+    directory = directory_raw + 1;
     tuples = new HashTuple[tuple_count];
+
+    // directory[-1] points to start of tuples array (bloom = 0)
+    directory[-1] = (static_cast<uint64_t>(reinterpret_cast<uintptr_t>(tuples)) << 16);
 }
 
 // First pass (how many tuples in each slot)
@@ -300,13 +309,9 @@ void UnchainedHashtable::lookup(int32_t key, uint64_t hash, std::vector<uint32_t
 
 void UnchainedHashtable::produce_matches(int32_t key, size_t slot, uint64_t entry, std::vector<uint32_t>& out) {
     // Start pointer = previous slot's end
-    HashTuple* start = nullptr;
-    if (slot == 0) {start = tuples;}
-    else {
-        uint64_t prev_entry = directory[slot-1];
-        start = reinterpret_cast<HashTuple*>(prev_entry >> 16); 
-    }
-
+    uint64_t prev_entry = directory[slot-1];
+    HashTuple* start = reinterpret_cast<HashTuple*>(prev_entry >> 16); 
+  
     // End pointer = upper 48 bits of current directory entry
     HashTuple* end = reinterpret_cast<HashTuple*>(entry >> 16);
 
