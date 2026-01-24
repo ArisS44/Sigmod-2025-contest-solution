@@ -191,3 +191,8 @@ target_include_directories(slab_allocator_tests PRIVATE include)
 add_executable(parallel_probing_tests tests/parallel_probing_tests.cpp src/parallel_probing.cpp src/Unchained.cpp src/value_t.cpp)
 target_link_libraries(parallel_probing_tests PRIVATE Catch2::Catch2WithMain pthread fmt range-v3 re2 )
 target_include_directories(parallel_probing_tests PRIVATE include)
+
+# Non-null INT32 optimization tests
+add_executable(ref_int32_tests tests/ref_int32_tests.cpp src/value_t.cpp src/scan_late_mat.cpp)
+target_link_libraries(ref_int32_tests PRIVATE Catch2::Catch2WithMain fmt re2 range-v3)
+target_include_directories(ref_int32_tests PRIVATE include)
