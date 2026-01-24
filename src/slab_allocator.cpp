@@ -213,7 +213,7 @@ namespace Contest{
 
     // consume tuples
     // follows exactly the logic of the paper
-    void SlabAllocator::consume_tuple(HashTuple tuple) {
+    void SlabAllocator::consume_tuple(HashTuple  const& tuple) {
 
         uint64_t partition = tuple.hash >> (64 - PARTITION_BITS);
 

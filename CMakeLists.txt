@@ -196,3 +196,13 @@ target_include_directories(parallel_probing_tests PRIVATE include)
 add_executable(ref_int32_tests tests/ref_int32_tests.cpp src/value_t.cpp src/scan_late_mat.cpp)
 target_link_libraries(ref_int32_tests PRIVATE Catch2::Catch2WithMain fmt re2 range-v3)
 target_include_directories(ref_int32_tests PRIVATE include)
+# Tuple collector tests target
+add_executable(tuple_collector_tests 
+    src/tuple_collector.cpp 
+    src/slab_allocator.cpp 
+    src/Unchained.cpp 
+    src/value_t.cpp
+    tests/tuple_collector_tests.cpp
+)
+target_link_libraries(tuple_collector_tests PRIVATE Catch2::Catch2WithMain fmt range-v3 re2)
+target_include_directories(tuple_collector_tests PRIVATE include)

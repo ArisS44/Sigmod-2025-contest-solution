@@ -33,6 +33,9 @@ public:
     // probe: search for key, return matching row ids from build side
     void probe(int32_t key, std::vector<uint32_t>& out);
 
+    // now public static to hash the build_rows when collecting tuples
+    static uint64_t hash32(int32_t key, uint32_t seed = 0);
+
 private:
     // directory: array of 64-bit entries [pointer to end of bucket(upper 48)| bloom(lower 16)]
     uint64_t* directory;
@@ -63,7 +66,6 @@ private:
     void build_bloom_and_directory(const std::vector<size_t>& offsets, const std::vector<size_t>& counts); // for directory entries (pointer+bloom)
 
     // Helper functions
-    uint64_t hash32(int32_t key, uint32_t seed = 0);
     uint16_t compute_tag(uint64_t hash);
     bool could_contain(uint16_t entry_bloom, uint64_t hash);
     size_t next_pow_2(size_t n);

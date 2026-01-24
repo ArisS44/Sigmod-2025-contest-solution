@@ -15,7 +15,7 @@ namespace Contest {
     constexpr size_t LARGE_CHUNK_SIZE = 4 * 1024 * 1024; // 4MB
     constexpr size_t SMALL_CHUNK_SIZE = 8 * 1024;        // 8KB
     constexpr size_t PARTITION_NUM = 8;
-    constexpr size_t THREADS_NUM   = 8;
+    constexpr size_t THREADS_NUM   = PARTITION_NUM;
     // compute log2 at compile time for power of 2 values
     constexpr size_t log2_constexpr(size_t partition_num) {
         size_t bits = 0;
@@ -154,7 +154,7 @@ namespace Contest {
             ~SlabAllocator();
 
             // consume a HashTuple and store it using the 3 level memory system
-            void consume_tuple(HashTuple tuple);
+            void consume_tuple(HashTuple const& tuple);
 
             // getters
             Level3BumpAllocator& get_level3(size_t partition_idx);
