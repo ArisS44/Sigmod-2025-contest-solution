@@ -71,138 +71,172 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "ppc|powerpc|ppc64|ppc64le")
 endif()
 FetchContent_MakeAvailable(duckdb)
 
-# Include all sources from /src directory. CONFIGURE_DEPENDS can be unreliable.
-# Try re-running cmake in case changes are not recognized.
-file(GLOB SIGMODPC_SRC
-    CONFIGURE_DEPENDS
-    "src/*.cpp"
+# =============================================================================
+# SOURCE FILES
+# =============================================================================
+
+# Include all sources from /src directory
+file(GLOB SIGMODPC_SRC CONFIGURE_DEPENDS "src/*.cpp")
+
+# Common source sets for tests
+set(COMMON_VALUE_SRC
+    src/value_t.cpp
+    src/PageWriter.cpp
+    src/ColumnWriter.cpp
+    src/valuet_to_columnar.cpp
 )
 
-# Enable server-specific compiler optimizations.
-# Use march=native for all but Power servers, which results in the following error:
-#    clang++-18: error: unsupported option '-march=' for target 'powerpc64le-unknown-linux-gnu'
-# This flag works on other Power systems, but for now, we disable march=native on all Power machines.
+# =============================================================================
+# COMMON LIBRARY SETS (reduces repetition)
+# =============================================================================
+
+set(COMMON_LIBS re2 fmt range-v3)
+set(FULL_LIBS ${COMMON_LIBS} nlohmann_json::nlohmann_json sqlparser duckdb)
+set(TEST_LIBS Catch2::Catch2WithMain)
+
+# =============================================================================
+# COMPILER OPTIONS
+# =============================================================================
+
+# Enable server-specific compiler optimizations
+# Disable march=native on Power servers (unsupported)
 if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "ppc|powerpc|ppc64|ppc64le")
     add_compile_options(-march=native)
 endif()
 
-# Targets
-# Main executable with std::unordered_map (default, no special flags)
-add_executable(run ${SIGMODPC_SRC} src/Unchained.cpp tests/read_sql.cpp)
+# =============================================================================
+# HELPER FUNCTION FOR TEST TARGETS
+# =============================================================================
 
-# Hash table variants
-add_executable(run_cuckoo ${SIGMODPC_SRC} src/Unchained.cpp tests/read_sql.cpp)
-add_executable(run_robinhood ${SIGMODPC_SRC} src/Unchained.cpp tests/read_sql.cpp)
-add_executable(run_hopscotch ${SIGMODPC_SRC} src/Unchained.cpp tests/read_sql.cpp)
+function(add_test_target TARGET_NAME)
+    cmake_parse_arguments(ARG "" "" "SOURCES;LIBS;DEFINITIONS" ${ARGN})
+    add_executable(${TARGET_NAME} ${ARG_SOURCES})
+    target_link_libraries(${TARGET_NAME} PRIVATE ${TEST_LIBS} ${ARG_LIBS})
+    target_include_directories(${TARGET_NAME} PRIVATE include)
+    if(ARG_DEFINITIONS)
+        target_compile_definitions(${TARGET_NAME} PRIVATE ${ARG_DEFINITIONS})
+    endif()
+endfunction()
 
-add_executable(unit_tests ${SIGMODPC_SRC} src/PageWriter.cpp tests/unit_tests.cpp)
-add_executable(build_database tests/build_database.cpp)
+# =============================================================================
+# MAIN EXECUTABLES
+# =============================================================================
 
-# For all executables
-if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
-    target_compile_definitions(run PRIVATE _CRT_SECURE_NO_WARNINGS)
-    target_compile_definitions(run_cuckoo PRIVATE _CRT_SECURE_NO_WARNINGS)
-    target_compile_definitions(run_robinhood PRIVATE _CRT_SECURE_NO_WARNINGS)
-    target_compile_definitions(run_hopscotch PRIVATE _CRT_SECURE_NO_WARNINGS)
-    target_compile_definitions(build_database PRIVATE _CRT_SECURE_NO_WARNINGS)
-    target_compile_definitions(unit_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
-endif()
-
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
-    add_executable(build_cache ${SIGMODPC_SRC} tests/read_sql.cpp)
-    add_executable(fast ${SIGMODPC_SRC} tests/read_sql.cpp)
-
-    target_link_libraries(build_cache PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser duckdb)
-    target_compile_definitions(build_cache PRIVATE TEAMOPT_USE_DUCKDB TEAMOPT_BUILD_CACHE)
-    target_link_libraries(fast PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser)
-    target_include_directories(build_cache PRIVATE include)
-    target_include_directories(fast PRIVATE include)
-endif()
-
-# Configure run executables with different hash table implementations
-target_link_libraries(run PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser duckdb)
+# Main executable (default hash table)
+add_executable(run ${SIGMODPC_SRC} tests/read_sql.cpp)
+target_link_libraries(run PRIVATE ${FULL_LIBS})
 target_compile_definitions(run PRIVATE TEAMOPT_USE_DUCKDB)
 target_include_directories(run PRIVATE include)
 
-target_link_libraries(run_cuckoo PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser duckdb)
-target_compile_definitions(run_cuckoo PRIVATE TEAMOPT_USE_DUCKDB USE_CUCKOO)
-target_include_directories(run_cuckoo PRIVATE include)
+# Hash table variant executables
+foreach(VARIANT cuckoo robinhood hopscotch)
+    string(TOUPPER ${VARIANT} VARIANT_UPPER)
+    add_executable(run_${VARIANT} ${SIGMODPC_SRC} tests/read_sql.cpp)
+    target_link_libraries(run_${VARIANT} PRIVATE ${FULL_LIBS})
+    target_compile_definitions(run_${VARIANT} PRIVATE TEAMOPT_USE_DUCKDB USE_${VARIANT_UPPER})
+    target_include_directories(run_${VARIANT} PRIVATE include)
+endforeach()
 
-target_link_libraries(run_robinhood PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser duckdb)
-target_compile_definitions(run_robinhood PRIVATE TEAMOPT_USE_DUCKDB USE_ROBINHOOD)
-target_include_directories(run_robinhood PRIVATE include)
-
-target_link_libraries(run_hopscotch PRIVATE re2 fmt range-v3 nlohmann_json::nlohmann_json sqlparser duckdb)
-target_compile_definitions(run_hopscotch PRIVATE TEAMOPT_USE_DUCKDB USE_HOPSCOTCH)
-target_include_directories(run_hopscotch PRIVATE include)
-
+# Build database utility
+add_executable(build_database tests/build_database.cpp)
 target_link_libraries(build_database PRIVATE fmt duckdb)
-target_link_libraries(unit_tests PRIVATE re2 range-v3 fmt Catch2::Catch2WithMain)
-
 target_include_directories(build_database PRIVATE include)
+
+# Unit tests (main)
+add_executable(unit_tests ${SIGMODPC_SRC} tests/unit_tests.cpp)
+target_link_libraries(unit_tests PRIVATE ${COMMON_LIBS} ${TEST_LIBS})
 target_include_directories(unit_tests PRIVATE include)
 
-# small target for only cuckoo tests (fast)
-add_executable(cuckoo_tests tests/cuckoo_unit_tests.cpp)
-target_link_libraries(cuckoo_tests PRIVATE Catch2::Catch2WithMain)
-target_include_directories(cuckoo_tests PRIVATE include)
+# Windows-specific definitions
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    foreach(TARGET run run_cuckoo run_robinhood run_hopscotch build_database unit_tests)
+        target_compile_definitions(${TARGET} PRIVATE _CRT_SECURE_NO_WARNINGS)
+    endforeach()
+endif()
 
-# Robin Hood tests target
-add_executable(robin_hood_tests tests/catch2_RH_test.cpp)
-target_link_libraries(robin_hood_tests PRIVATE Catch2::Catch2WithMain)
-target_include_directories(robin_hood_tests PRIVATE include)
+# =============================================================================
+# NON-WINDOWS EXECUTABLES
+# =============================================================================
 
-# Enable RH_TESTING flag for Robin Hood tests
-target_compile_definitions(robin_hood_tests PRIVATE RH_TESTING)
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    add_executable(build_cache ${SIGMODPC_SRC} tests/read_sql.cpp)
+    target_link_libraries(build_cache PRIVATE ${FULL_LIBS})
+    target_compile_definitions(build_cache PRIVATE TEAMOPT_USE_DUCKDB TEAMOPT_BUILD_CACHE)
+    target_include_directories(build_cache PRIVATE include)
 
-# Hopscotch tests target
-add_executable(hopscotch_tests tests/hopscotch_unit_tests.cpp)
-target_link_libraries(hopscotch_tests PRIVATE Catch2::Catch2WithMain)
-target_include_directories(hopscotch_tests PRIVATE include)
+    add_executable(fast ${SIGMODPC_SRC} tests/read_sql.cpp)
+    target_link_libraries(fast PRIVATE ${COMMON_LIBS} nlohmann_json::nlohmann_json sqlparser)
+    target_include_directories(fast PRIVATE include)
+endif()
 
+# =============================================================================
+# HASH TABLE TESTS
+# =============================================================================
 
-set(SRC 
-    src/value_t.cpp 
-    src/PageWriter.cpp 
-    src/ColumnWriter.cpp 
-    src/valuet_to_columnar.cpp
+add_test_target(cuckoo_tests
+    SOURCES tests/cuckoo_unit_tests.cpp
 )
-# Late materialization tests target
-add_executable(late_mat_tests tests/late_mat_tests.cpp  ${SRC})
-target_link_libraries(late_mat_tests PRIVATE Catch2::Catch2WithMain fmt re2 range-v3)
-target_include_directories(late_mat_tests PRIVATE include)
 
-# Column_t tests target
-add_executable(column_t_tests tests/column_t_tests.cpp src/value_t.cpp src/column_to_table.cpp src/ColumnWriter.cpp src/PageWriter.cpp)
-target_link_libraries(column_t_tests PRIVATE Catch2::Catch2WithMain fmt re2 range-v3)
-target_include_directories(column_t_tests PRIVATE include)
-
-# Unchained tests target
-add_executable(unchained_tests src/Unchained.cpp tests/unchained_tests.cpp)
-target_link_libraries(unchained_tests PRIVATE Catch2::Catch2WithMain)
-target_include_directories(unchained_tests PRIVATE include)
-
-# Slab allocator tests target
-add_executable(slab_allocator_tests src/slab_allocator.cpp src/Unchained.cpp tests/slab_allocator_tests.cpp)
-target_link_libraries(slab_allocator_tests PRIVATE Catch2::Catch2WithMain)
-target_include_directories(slab_allocator_tests PRIVATE include)
-
-# Parallel probing tests target
-add_executable(parallel_probing_tests tests/parallel_probing_tests.cpp src/parallel_probing.cpp src/Unchained.cpp src/value_t.cpp)
-target_link_libraries(parallel_probing_tests PRIVATE Catch2::Catch2WithMain pthread fmt range-v3 re2 )
-target_include_directories(parallel_probing_tests PRIVATE include)
-
-# Non-null INT32 optimization tests
-add_executable(ref_int32_tests tests/ref_int32_tests.cpp src/value_t.cpp src/scan_late_mat.cpp)
-target_link_libraries(ref_int32_tests PRIVATE Catch2::Catch2WithMain fmt re2 range-v3)
-target_include_directories(ref_int32_tests PRIVATE include)
-# Tuple collector tests target
-add_executable(tuple_collector_tests 
-    src/tuple_collector.cpp 
-    src/slab_allocator.cpp 
-    src/Unchained.cpp 
-    src/value_t.cpp
-    tests/tuple_collector_tests.cpp
+add_test_target(robin_hood_tests
+    SOURCES tests/catch2_RH_test.cpp
+    DEFINITIONS RH_TESTING
 )
-target_link_libraries(tuple_collector_tests PRIVATE Catch2::Catch2WithMain fmt range-v3 re2)
-target_include_directories(tuple_collector_tests PRIVATE include)
+
+add_test_target(hopscotch_tests
+    SOURCES tests/hopscotch_unit_tests.cpp
+)
+
+add_test_target(unchained_tests
+    SOURCES src/Unchained.cpp tests/unchained_tests.cpp
+)
+
+# =============================================================================
+# ALLOCATOR & PARALLELIZATION TESTS
+# =============================================================================
+
+add_test_target(slab_allocator_tests
+    SOURCES src/slab_allocator.cpp src/Unchained.cpp tests/slab_allocator_tests.cpp
+)
+
+add_test_target(tuple_collector_tests
+    SOURCES
+        src/tuple_collector.cpp
+        src/slab_allocator.cpp
+        src/Unchained.cpp
+        src/value_t.cpp
+        tests/tuple_collector_tests.cpp
+    LIBS fmt range-v3 re2
+)
+
+add_test_target(parallel_probing_tests
+    SOURCES
+        tests/parallel_probing_tests.cpp
+        src/parallel_probing.cpp
+        src/Unchained.cpp
+        src/value_t.cpp
+    LIBS pthread fmt range-v3 re2
+)
+
+# =============================================================================
+# DATA STRUCTURE TESTS
+# =============================================================================
+
+add_test_target(late_mat_tests
+    SOURCES tests/late_mat_tests.cpp ${COMMON_VALUE_SRC}
+    LIBS fmt re2 range-v3
+)
+
+add_test_target(column_t_tests
+    SOURCES
+        tests/column_t_tests.cpp
+        src/value_t.cpp
+        src/column_to_table.cpp
+        src/ColumnWriter.cpp
+        src/PageWriter.cpp
+    LIBS fmt re2 range-v3
+)
+
+add_test_target(ref_int32_tests
+    SOURCES tests/ref_int32_tests.cpp src/value_t.cpp src/scan_late_mat.cpp
+    LIBS fmt re2 range-v3
+)

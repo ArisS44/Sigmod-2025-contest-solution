@@ -13,7 +13,7 @@
 
 namespace Contest{
 
-constexpr size_t WORK_CHUNK_SIZE = 1024;
+constexpr size_t PROBE_CHUNK_SIZE = 1024;
 
 struct thread_results{
     std::vector<column_t> columns;

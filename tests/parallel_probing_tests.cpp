@@ -229,7 +229,7 @@ TEST_CASE("parallel probing result count matches single threaded"){
 
 TEST_CASE("parallel probing processes all rows (work stealing correct)"){
     //creating enough
-    size_t num_rows = WORK_CHUNK_SIZE * THREADS_NUM * 2;
+    size_t num_rows = PROBE_CHUNK_SIZE * THREADS_NUM * 2;
 
     std::vector<int32_t> keys;
     for(size_t i = 0; i < num_rows; ++i){
@@ -253,8 +253,8 @@ TEST_CASE("parallel probing processes all rows (work stealing correct)"){
 }
 
 TEST_CASE("parallel probing handles uneven chunk distribution"){
-    //number of rows that does not divide evenly by WORK_CHUNK_SIZE
-    size_t num_rows = WORK_CHUNK_SIZE * 3 + 500; //3 full chunks and a partial
+    //number of rows that does not divide evenly by PROBE_CHUNK_SIZE
+    size_t num_rows = PROBE_CHUNK_SIZE * 3 + 500; //3 full chunks and a partial
     
     std::vector<int32_t> keys;
     for(size_t i = 0; i < num_rows; ++i){

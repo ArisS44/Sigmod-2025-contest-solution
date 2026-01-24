@@ -15,7 +15,7 @@
 namespace Contest {
 
 
-    constexpr size_t WORK_CHUNK_SIZE = 4096;
+    constexpr size_t COLLECT_CHUNK_SIZE = 4096;
 
     // Helps iterate each partition's tuples
     // Holds the pointer to the first chunk of the partition

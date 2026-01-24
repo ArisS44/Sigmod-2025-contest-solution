@@ -23,8 +23,8 @@ void probe_worker(size_t thread_id,
         if(chunk_idx >= total_chunks) break;
 
         //calculate row range for this chunk
-        size_t start_row = chunk_idx * WORK_CHUNK_SIZE;
-        size_t end_row = std::min(start_row + WORK_CHUNK_SIZE, probe_rows);
+        size_t start_row = chunk_idx * PROBE_CHUNK_SIZE;
+        size_t end_row = std::min(start_row + PROBE_CHUNK_SIZE, probe_rows);
 
         //process all rows for this chunk
         for(size_t probe_idx = start_row; probe_idx < end_row; ++probe_idx){
@@ -95,7 +95,7 @@ void parallel_probe( UnchainedHashtable& hash_table,
 
     //work stealing counter
     std::atomic<size_t> next_chunk{0};
-    size_t total_chunks = (probe_rows + WORK_CHUNK_SIZE - 1) / WORK_CHUNK_SIZE;
+    size_t total_chunks = (probe_rows + PROBE_CHUNK_SIZE - 1) / PROBE_CHUNK_SIZE;
 
     std::thread threads[THREADS_NUM];
     for(size_t i = 0; i < THREADS_NUM; ++i){

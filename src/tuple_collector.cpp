@@ -30,8 +30,8 @@ namespace Contest {
             if (work_chunk_id >= total_work_chunks) break;      // break if all work chunks are done
             
             // get work chunk's range
-            size_t start = work_chunk_id * WORK_CHUNK_SIZE;
-            size_t end = std::min(start + WORK_CHUNK_SIZE, build_rows);
+            size_t start = work_chunk_id * COLLECT_CHUNK_SIZE;
+            size_t end = std::min(start + COLLECT_CHUNK_SIZE, build_rows);
 
             // collect tuples from work chunk
             for (size_t row = start; row < end; row++) {
@@ -52,7 +52,7 @@ namespace Contest {
         
         // set up work stealing
         std::atomic<size_t> next_work_chunk{0};
-        size_t total_work_chunks = (build_rows + WORK_CHUNK_SIZE - 1) / WORK_CHUNK_SIZE;
+        size_t total_work_chunks = (build_rows + COLLECT_CHUNK_SIZE - 1) / COLLECT_CHUNK_SIZE;
 
         // thread vector
         std::vector<std::thread> threads;
