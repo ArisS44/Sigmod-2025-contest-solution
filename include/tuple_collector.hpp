@@ -9,9 +9,13 @@
 #include <memory>
 #include <vector>
 #include "slab_allocator.hpp"
-#include "column_t.hpp" 
+#include "column_t.hpp"
+#include <atomic> 
 
 namespace Contest {
+
+
+    constexpr size_t WORK_CHUNK_SIZE = 4096;
 
     // Helps iterate each partition's tuples
     // Holds the pointer to the first chunk of the partition
@@ -42,7 +46,7 @@ namespace Contest {
         size_t total_tuples;
     };
 
-    // Collector Functions
+    ///// Collector Functions /////
 
     using Slabs = std::vector<std::unique_ptr<SlabAllocator>>;
 

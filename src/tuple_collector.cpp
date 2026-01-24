@@ -4,8 +4,10 @@
 #include "inner_column.h"
 #include "Unchained.hpp"
 #include <thread>
+#include <algorithm>
 
 namespace Contest {
+
 
     Slabs create_slabs(GlobalAllocator& level1) {
 
@@ -19,21 +21,38 @@ namespace Contest {
     }
 
     // Worker function for parallel tuple collection
-    void collection_worker(SlabAllocator& slab, const column_t& build_key, size_t begin, size_t end) {
-        for (size_t row = begin; row < end; row++) {
-            int32_t key = build_key[row].get_int32();
+    void collection_worker(SlabAllocator& slab, const column_t& build_key, size_t build_rows,
+                           std::atomic<size_t>& next_work_chunk, size_t total_work_chunks) {
+        while(true) {
+            
+            // get work chunk
+            size_t work_chunk_id = next_work_chunk.fetch_add(1);
+            if (work_chunk_id >= total_work_chunks) break;      // break if all work chunks are done
+            
+            // get work chunk's range
+            size_t start = work_chunk_id * WORK_CHUNK_SIZE;
+            size_t end = std::min(start + WORK_CHUNK_SIZE, build_rows);
 
-            HashTuple t;
-            t.key = key;
-            t.row_id = static_cast<uint32_t>(row);
-            t.hash = UnchainedHashtable::hash32(key);
-            slab.consume_tuple(t);
+            // collect tuples from work chunk
+            for (size_t row = start; row < end; row++) {
+                int32_t key = build_key[row].get_int32();
+                HashTuple t;
+                t.key = key;
+                t.row_id = static_cast<uint32_t>(row);
+                t.hash = UnchainedHashtable::hash32(key);
+                slab.consume_tuple(t);
+            }
+
         }
     }
 
     void collect_tuples_parallel(Slabs& slabs, const column_t& build_key, size_t build_rows) {
 
         if (build_rows == 0) return;
+        
+        // set up work stealing
+        std::atomic<size_t> next_work_chunk{0};
+        size_t total_work_chunks = (build_rows + WORK_CHUNK_SIZE - 1) / WORK_CHUNK_SIZE;
 
         // thread vector
         std::vector<std::thread> threads;
@@ -41,16 +60,13 @@ namespace Contest {
 
         for (size_t thread_id = 0; thread_id < THREADS_NUM; thread_id++) {
 
-            // thread's range
-            size_t begin = (thread_id * build_rows) / THREADS_NUM;
-            size_t end = ((thread_id + 1) * build_rows) / THREADS_NUM;
-
-            // Thread start: each thread runs collection_worker on its range [begin, end]
+            // Thread start: each thread runs collection_worker(work stealing added too)
             threads.emplace_back(collection_worker, 
                                  std::ref(*slabs[thread_id]), 
                                  std::ref(build_key), 
-                                 begin, 
-                                 end);
+                                 build_rows, 
+                                 std::ref(next_work_chunk),
+                                 total_work_chunks);
         }
 
         // Waiting for all threads to end
