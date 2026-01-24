@@ -1,7 +1,5 @@
 // Unchained.cpp
 
-#pragma once
-
 #include "Unchained.hpp"
 
 #include <cmath>

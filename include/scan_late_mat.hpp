@@ -16,3 +16,5 @@ std::vector<column_t> copy_scan_lm(
     const std::vector<std::tuple<size_t,DataType>>& output_attrs,
     size_t table_id
 );
+
+bool int32_null_free(const Column &column);
