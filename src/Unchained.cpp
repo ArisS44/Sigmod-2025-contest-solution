@@ -1,8 +1,11 @@
 // Unchained.cpp
 
 #include "Unchained.hpp"
+#include "tuple_collector.hpp"
 
 #include <cmath>
+#include <thread>
+
 
 namespace Contest {
 
@@ -11,7 +14,8 @@ uint16_t UnchainedHashtable::tags[2048];
 bool UnchainedHashtable::tags_initialized =false;
 
 UnchainedHashtable::UnchainedHashtable()
-    :directory(nullptr),
+    :directory_raw(nullptr),
+     directory(nullptr),
      directory_size(0),
      tuples(nullptr),
      tuple_count(0),
@@ -21,14 +25,14 @@ UnchainedHashtable::UnchainedHashtable()
 }
 
 UnchainedHashtable::~UnchainedHashtable() {
-    delete[] directory; delete[] tuples;
+    delete[] directory_raw; delete[] tuples;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Build and probe (like public apis)
 // ---------------------------------------------------------------------------------------------
 
-// Build the hashtable from build-side tuples
+// Build the hashtable from build-side tuples (previous single threaded version, not used)
 void UnchainedHashtable::build(std::vector<HashTuple>& build_tuples) {
     
     clear(); // reset previous memory to reuse same instance
@@ -50,6 +54,40 @@ void UnchainedHashtable::build(std::vector<HashTuple>& build_tuples) {
     build_bloom_and_directory(offsets, counts); // bloom + directory entries
 }
 
+// New parallel build from collected tuples
+void UnchainedHashtable::build_parallel(const CollectedTuples& collected_tuples) {
+
+    clear(); // reset prev memory
+
+    tuple_count = collected_tuples.total_tuples;
+    if (tuple_count == 0) {empty_directory(); return;} // edge case
+
+    compute_directory_params_for_count(tuple_count); // directory_size + shift + mem_allocation
+
+    // base index [p] = where each parition starts in tuples array
+    size_t base_index[PARTITION_NUM];
+    base_index[0]= 0;
+    for (size_t p = 1; p < PARTITION_NUM; ++p) {
+        base_index[p] = base_index[p-1]+ collected_tuples.partitions[p-1].tuple_count;
+    }
+
+    // one thread per partition
+    std::thread threads[PARTITION_NUM];
+    for(size_t p=0; p<PARTITION_NUM; ++p) {
+        threads[p] = std::thread(
+            &UnchainedHashtable::post_process_partition,
+            this,
+            p,
+            std::cref(collected_tuples.partitions[p]),
+            base_index[p]
+        );
+    }
+
+    // wait threads to finish
+    for(size_t p=0; p<PARTITION_NUM; ++p) {threads[p].join();}
+}
+
+
 // Search for key and return all matching rows from build side
 void UnchainedHashtable::probe(int32_t key, std::vector<uint32_t>& out) {
 
@@ -60,13 +98,14 @@ void UnchainedHashtable::probe(int32_t key, std::vector<uint32_t>& out) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Internal helpers for build
+// Internal helpers for build (both single threaded and parallel)
 // ---------------------------------------------------------------------------------------------
 
 void UnchainedHashtable::clear() {
     // Allow reusing the same object for multiple builds
-    delete[] directory;
+    delete[] directory_raw;
     delete[] tuples;
+    directory_raw = nullptr;
     directory = nullptr;
     directory_size= 0;
     tuples = nullptr;
@@ -82,6 +121,7 @@ void UnchainedHashtable::empty_directory() {
     shift = 64; // never used
 }
 
+// Single threaded build helpers, not used
 void UnchainedHashtable::compute_directory_params() {
     // Directory size based on paper: min(power of two) >= 1.125* tuple_count
     double temp = 1.125* static_cast<double>(tuple_count);
@@ -169,6 +209,79 @@ void UnchainedHashtable::build_bloom_and_directory(const std::vector<size_t>& of
         directory[slot] = (ptr << 16) | bloom; // make room for bloom and add it
     }
 }
+
+// New helpers for parallel build
+void UnchainedHashtable::compute_directory_params_for_count(size_t total_tuples) {
+    // Directory size based on paper: min(power of two) >= 1.125* tuple_count
+    double temp = 1.125* static_cast<double>(total_tuples);
+    size_t temp_ceil = static_cast<size_t>(std::ceil(temp));
+    directory_size = next_pow_2(temp_ceil);
+
+    // now ensure that dir_size >= numPartitions
+    directory_size= std::max(directory_size, PARTITION_NUM);
+
+    // Compute k where directory_size = 2^k
+    uint32_t k= 0;
+    while ((size_t(1) << k) < directory_size) { ++k;}
+
+    // Use the top k bits of 64-bit hash as slot index (slot = hash >> shift) according to paper
+    shift = 64 -k;
+
+    // Allocate directory_raw with size+1 to enable directory[-1] usage
+    directory_raw = new uint64_t[directory_size +1];
+    std::fill(directory_raw, directory_raw + directory_size+ 1, 0);
+    directory = directory_raw + 1;
+
+    tuples = new HashTuple[total_tuples];
+
+    // directory[-1] to point to start of tuples array (bloom here zero)
+    directory[-1] = (static_cast<uint64_t>(reinterpret_cast<uintptr_t>(tuples)) << 16);
+}
+
+// How many slots per partition
+size_t UnchainedHashtable::slots_per_partition(size_t dir_size) {
+    return dir_size / PARTITION_NUM;
+}
+
+// Get [start,end) slot range for a paritition
+void UnchainedHashtable::slot_range_for_partition(size_t partition, size_t dir_size, size_t& start, size_t& end) {
+    size_t slots_per_part = slots_per_partition(dir_size);
+    start = partition * slots_per_part;
+    end = start + slots_per_part;
+}
+
+// Post-process a single partition (runs in its own thread)
+void UnchainedHashtable::post_process_partition(size_t partition_id, const PartitionTuples& part, size_t base_index) {
+
+    size_t slot_start, slot_end;
+    slot_range_for_partition(partition_id, directory_size, slot_start, slot_end);
+
+    // 1. Counting pass
+    part.for_each_tuple([&](const HashTuple& tuple) {
+        uint64_t slot = tuple.hash >> shift;
+        directory[slot] += (static_cast<uint64_t>(sizeof(HashTuple)) << 16);
+        directory[slot] |= compute_tag(tuple.hash);
+    });
+
+    // 2. Prefix sum pass
+    uint8_t* cur = reinterpret_cast<uint8_t*>(tuples + base_index);
+    for (size_t i = slot_start; i < slot_end; ++i) {
+        uint64_t val = directory[i] >> 16; 
+        uint16_t bloom = static_cast<uint16_t>(directory[i]);
+        // store start pointer (current position) with bloom
+        directory[i] = (static_cast<uint64_t>(reinterpret_cast<uintptr_t>(cur)) << 16) | bloom;
+        cur += val;
+    }
+
+    // 3. Copy pass
+    part.for_each_tuple([&](const HashTuple& tuple) {
+        uint64_t slot = tuple.hash >> shift;
+        HashTuple* target = reinterpret_cast<HashTuple*>(directory[slot] >> 16);
+        *target = tuple;
+        directory[slot] += (static_cast<uint64_t>(sizeof(HashTuple)) << 16);
+    });
+}
+
 
 // ---------------------------------------------------------------------------------------------
 // Internal helpers for probe
