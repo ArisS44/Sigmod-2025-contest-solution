@@ -147,7 +147,7 @@ Paper's end = ((partition + 1) << k) / numPartitions
 
 #### Experimenting on the parameters of the parallelism
 
-Για τη σύγκριση των διαφορετικών διαμορφώσεων χρησιμοποιήσαμε το **Total queries runtime** αντί για μεμονωμένους χρόνους (Insert/Lookup), διότι περιλαμβάνει όλες τις φάσεις εκτέλεσης (collect, build, probe, merge) και αντικατοπτρίζει καλύτερα την πραγματική επίδοση του συστήματος end-to-end.
+Για τη σύγκριση των διαφορετικών διαμορφώσεων χρησιμοποιήσαμε το **Total queries runtime** αντί για μεμονωμένους χρόνους (Insert/Lookup) ή total runtime όπου εμφανίζεται στο τέλος(το οποίο περιέχει και άλλες ενέργειες), διότι περιλαμβάνει όλες τις φάσεις εκτέλεσης (collect, build, probe, merge) και αντικατοπτρίζει καλύτερα την πραγματική επίδοση του συστήματος.
 
 Για να βρούμε τη βέλτιστη διαμόρφωση, πειραματιστήκαμε συστηματικά με 6 παραμέτρους:
 
@@ -160,7 +160,7 @@ Paper's end = ((partition + 1) << k) / numPartitions
 | `SMALL_CHUNK_SIZE` | 8KB - 48KB | **20KB** |
 | `LARGE_CHUNK_SIZE` | 1MB - 12MB | **2MB** |
 
-**Μεθοδολογία:** Για κάθε διαμόρφωση τρέχαμε 3+ εκτελέσεις και κρατούσαμε την καλύτερη για να μειώσουμε τη variance.
+**Μεθοδολογία:** Για κάθε διαμόρφωση τρέχαμε 3+ εκτελέσεις και κρατούσαμε την καλύτερη.
 
 **Ανάλυση Παραμέτρων Παραλληλισμού:**
 
@@ -172,15 +172,15 @@ Paper's end = ((partition + 1) << k) / numPartitions
 
 ![Probe Chunk Comparison](plots/probe_chunk_comparison.png)
 
-3. **SMALL_CHUNK_SIZE = 20KB**: Τα μικρά chunks επηρεάζουν την cache locality. Πολύ μικρά chunks (8KB) προκαλούν πολλές allocations. Πολύ μεγάλα (32KB) σπαταλούν μνήμη σε μισογεμάτα chunks. Το 20KB είναι το ιδανικό.
+3. **SMALL_CHUNK_SIZE = 20KB**: Το μέγεθος των small chunks που δίνει ο Level2 allocator στους Level3 allocators για αποθήκευση HashTuples. Πολύ μικρά chunks (8KB) προκαλούν συχνές αιτήσεις νέων chunks από το Level2, αυξάνοντας το overhead. Πολύ μεγάλα chunks (32KB) σπαταλούν μνήμη όταν ένα partition έχει λίγα tuples και το chunk μένει μισογεμάτο. Το 20KB δίνει την καλύτερη ισορροπία μεταξύ overhead και memory utilization.
 
 ![Small Chunk Comparison](plots/small_chunk_comparison.png)
 
-4. **LARGE_CHUNK_SIZE = 2MB**: Αυτή η παράμετρος δεν επηρεάζει σημαντικά την απόδοση επειδή όλη η μνήμη προ-δεσμεύεται στην αρχή με τον 3x multiplier. Δεν γίνεται ποτέ fallback σε malloc, οπότε το μέγεθος του large chunk απλά καθορίζει πόσο "κοκκώδης" είναι η κατανομή μνήμης μεταξύ threads.
+4. **LARGE_CHUNK_SIZE = 2MB**: Αυτή η παράμετρος δεν επηρεάζει σημαντικά την απόδοση επειδή όλη η μνήμη προ-δεσμεύεται στην αρχή με τον 4x multiplier. Δεν γίνεται ποτέ fallback σε malloc, οπότε το μέγεθος του large chunk απλά καθορίζει πόσο συχνά δίνει ο global allocator διευθύνσεις μνήμης στα επίπεδα κάτω από αυτόν, χωρίς κάποια δέσμευση.
 
 ![Large Chunk Comparison](plots/large_chunk_comparison.png)
 
-5. **COLLECT_CHUNK_SIZE = 4096**: Το μέγεθος  για παράλληλη συλλογή tuples στη φάση build. Μικρά chunks (2048) προκαλούν περισσότερα atomic operations. Μεγάλα chunks (8192) μπορούν να δημιουργήσουν ανισοκατανομή εργασίας. Το 4096 είναι η ιδανική ισορροπία.
+5. **COLLECT_CHUNK_SIZE = 4096**: Το μέγεθος για παράλληλη συλλογή tuples στη φάση build. Μικρά chunks (2048) προκαλούν περισσότερα atomic operations. Μεγάλα chunks (8192) μπορούν να δημιουργήσουν ανισοκατανομή εργασίας. Το 4096 είναι η ιδανική ισορροπία.
 
 #### Best Run
 
@@ -203,7 +203,6 @@ Paper's end = ((partition + 1) << k) / numPartitions
 | Total Hash Time | 3612.06 ms |
 | **Total Runtime** | **6884 ms** |
 
-![Hash Breakdown](plots/hash_breakdown.png)
 
 **Μνήμη (βλ. `memory.txt`):**
 | Μέτρηση | Τιμή |
@@ -216,6 +215,8 @@ Paper's end = ((partition + 1) << k) / numPartitions
 **Σύγκριση με Παραδοτέο 2:** Total runtime μειώθηκε από 15698ms σε 6884ms → **56% βελτίωση** χάρη στο parallelization.
 
 ![Overall Improvement](plots/overall_improvement.png)
+
+![Hash Breakdown](plots/hash_breakdown.png)
 
 #### Hardware
 

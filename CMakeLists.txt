@@ -167,6 +167,11 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
     add_executable(fast ${SIGMODPC_SRC} tests/read_sql.cpp)
     target_link_libraries(fast PRIVATE ${COMMON_LIBS} nlohmann_json::nlohmann_json sqlparser)
     target_include_directories(fast PRIVATE include)
+
+    # Leaderboard executable (same as fast, uses cache instead of DuckDB)
+    add_executable(leaderboard ${SIGMODPC_SRC} tests/read_sql.cpp)
+    target_link_libraries(leaderboard PRIVATE ${COMMON_LIBS} nlohmann_json::nlohmann_json sqlparser)
+    target_include_directories(leaderboard PRIVATE include)
 endif()
 
 # =============================================================================
