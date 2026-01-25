@@ -33,6 +33,8 @@ static long long global_insert_time_ns = 0;
 static long long global_lookup_time_ns = 0;
 static int query_count = 0;
 static long long global_query_time_us = 0;  // sum of query execution times in microseconds
+static size_t total_memory_preallocated = 0;  // track preallocated memory
+static size_t total_hashtable_memory = 0;      // track hash table memory (directory + tuples)
 
 struct JoinAlgorithm {
     bool                                             build_left;
@@ -68,6 +70,7 @@ struct JoinAlgorithm {
         
         // Slab allocator for each thread 
         GlobalAllocator level1(build_rows);
+        total_memory_preallocated += level1.get_total_preallocated();
         Slabs slabs = create_slabs(level1);
 
         // Parallel tuple collection with work stealing
@@ -79,6 +82,7 @@ struct JoinAlgorithm {
         // Build hash table in parallel
         UnchainedHashtable hash_table;
         hash_table.build_parallel(collected);
+        total_hashtable_memory += hash_table.get_memory_usage();
 
         // end timer
         auto insert_end = std::chrono::high_resolution_clock::now();
@@ -183,6 +187,8 @@ void* build_context() {
     global_lookup_time_ns = 0;
     query_count = 0;
     global_query_time_us = 0;
+    total_memory_preallocated = 0;
+    total_hashtable_memory = 0;
     return nullptr;
 }
 
@@ -215,6 +221,25 @@ void destroy_context([[maybe_unused]] void* context) {
             exp_file << "Total Hash(Insert + Lookup) Time:    " << total_hash_ms << " ms\n";
             exp_file << std::string(60, '=') << "\n\n";
             exp_file.close();
+        }
+
+        // Log memory usage to memory.txt (overwrite mode)
+        std::ofstream mem_file("memory.txt", std::ios::trunc);
+        if (mem_file.is_open()) {
+            double slab_mb = total_memory_preallocated / (1024.0 * 1024.0);
+            double ht_mb = total_hashtable_memory / (1024.0 * 1024.0);
+            double total_mb = slab_mb + ht_mb;
+            
+            mem_file << "--- Memory Report ---\n";
+            mem_file << "Slab Allocator Preallocated: " << slab_mb << " MB\n";
+            mem_file << "Hash Table (Directory + Tuples): " << ht_mb << " MB\n";
+            mem_file << "Total Memory Used: " << total_mb << " MB\n";
+            mem_file << "Queries: " << query_count << "\n";
+            mem_file << "Avg Slab per Query: " << (slab_mb / query_count) << " MB\n";
+            mem_file << "Avg Hash Table per Query: " << (ht_mb / query_count) << " MB\n";
+            mem_file << "Avg Total per Query: " << (total_mb / query_count) << " MB\n";
+            mem_file << std::string(40, '-') << "\n\n";
+            mem_file.close();
         }
     }
 }

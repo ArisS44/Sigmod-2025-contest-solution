@@ -89,6 +89,12 @@ private:
     bool could_contain(uint16_t entry_bloom, uint64_t hash);
     size_t next_pow_2(size_t n);
     static void initialize_tag_table();
+
+public:
+    // Memory usage getter for logging
+    size_t get_memory_usage() const {
+        return (directory_size + 1) * sizeof(uint64_t) + tuple_count * sizeof(HashTuple);
+    }
 };
 
 }

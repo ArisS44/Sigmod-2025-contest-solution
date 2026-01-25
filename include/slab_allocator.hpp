@@ -76,6 +76,9 @@ namespace Contest {
 
             // frees a large chunk
             void free_large_chunk(void* ptr);
+
+            // getter for memory logging
+            size_t get_total_preallocated() const { return total_size; }
     };
 
     // Level 2: per-thread Bump allocator

@@ -1,0 +1,10 @@
+--- Memory Report ---
+Slab Allocator Preallocated: 29888 MB
+Hash Table (Directory + Tuples): 1648.95 MB
+Total Memory Used: 31537 MB
+Queries: 113
+Avg Slab per Query: 264.496 MB
+Avg Hash Table per Query: 14.5925 MB
+Avg Total per Query: 279.088 MB
+----------------------------------------
+
