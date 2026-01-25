@@ -18,3 +18,1263 @@ Total Lookup Time:  3358.93 ms
 Total Hash(Insert + Lookup) Time:    3749.33 ms
 ============================================================
 
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 1024
+  COLLECT_CHUNK_SIZE: 4096
+
+Total runtime: 5305 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  386.54 ms
+Total Lookup Time:  3348.52 ms
+Total Hash(Insert + Lookup) Time:    3735.06 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 4096
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5135 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  400.87 ms
+Total Lookup Time:  3291.77 ms
+Total Hash(Insert + Lookup) Time:    3692.64 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5085 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  387.31 ms
+Total Lookup Time:  3279.83 ms
+Total Hash(Insert + Lookup) Time:    3667.15 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5153 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  391.10 ms
+Total Lookup Time:  3305.53 ms
+Total Hash(Insert + Lookup) Time:    3696.63 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 16384
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5207 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  388.35 ms
+Total Lookup Time:  3295.68 ms
+Total Hash(Insert + Lookup) Time:    3684.03 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 16384
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5185 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  402.76 ms
+Total Lookup Time:  3316.90 ms
+Total Hash(Insert + Lookup) Time:    3719.66 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 16384
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5175 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  386.41 ms
+Total Lookup Time:  3299.45 ms
+Total Hash(Insert + Lookup) Time:    3685.86 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 8192
+
+Total queries runtime: 5180 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  394.85 ms
+Total Lookup Time:  3302.49 ms
+Total Hash(Insert + Lookup) Time:    3697.34 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 8192
+
+Total queries runtime: 5090 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  395.44 ms
+Total Lookup Time:  3280.92 ms
+Total Hash(Insert + Lookup) Time:    3676.37 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 8192
+
+Total queries runtime: 5146 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  390.59 ms
+Total Lookup Time:  3271.64 ms
+Total Hash(Insert + Lookup) Time:    3662.23 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 8
+  THREADS_NUM: 8
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5312 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  266.91 ms
+Total Lookup Time:  3592.74 ms
+Total Hash(Insert + Lookup) Time:    3859.65 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 8
+  THREADS_NUM: 8
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5448 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  273.16 ms
+Total Lookup Time:  3689.41 ms
+Total Hash(Insert + Lookup) Time:    3962.57 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 8
+  THREADS_NUM: 8
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5352 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  273.02 ms
+Total Lookup Time:  3596.17 ms
+Total Hash(Insert + Lookup) Time:    3869.19 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 32
+  THREADS_NUM: 32
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5575 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  655.34 ms
+Total Lookup Time:  3355.78 ms
+Total Hash(Insert + Lookup) Time:    4011.12 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 32
+  THREADS_NUM: 32
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5468 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  660.81 ms
+Total Lookup Time:  3332.76 ms
+Total Hash(Insert + Lookup) Time:    3993.56 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 32
+  THREADS_NUM: 32
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5511 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  666.64 ms
+Total Lookup Time:  3355.31 ms
+Total Hash(Insert + Lookup) Time:    4021.95 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 8 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5273 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  397.93 ms
+Total Lookup Time:  3276.21 ms
+Total Hash(Insert + Lookup) Time:    3674.14 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 8 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5211 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  394.82 ms
+Total Lookup Time:  3295.62 ms
+Total Hash(Insert + Lookup) Time:    3690.44 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 8 KB
+  LARGE_CHUNK_SIZE: 8 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5183 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  397.69 ms
+Total Lookup Time:  3281.64 ms
+Total Hash(Insert + Lookup) Time:    3679.33 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 8 KB
+  LARGE_CHUNK_SIZE: 8 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5214 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  396.42 ms
+Total Lookup Time:  3287.80 ms
+Total Hash(Insert + Lookup) Time:    3684.22 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 8 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5175 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  380.34 ms
+Total Lookup Time:  3287.81 ms
+Total Hash(Insert + Lookup) Time:    3668.14 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 8 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5177 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  387.54 ms
+Total Lookup Time:  3289.63 ms
+Total Hash(Insert + Lookup) Time:    3677.18 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 16 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5123 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  390.99 ms
+Total Lookup Time:  3280.93 ms
+Total Hash(Insert + Lookup) Time:    3671.91 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 16 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5153 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  394.74 ms
+Total Lookup Time:  3265.65 ms
+Total Hash(Insert + Lookup) Time:    3660.39 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 16 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5127 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  383.01 ms
+Total Lookup Time:  3269.87 ms
+Total Hash(Insert + Lookup) Time:    3652.89 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 32 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5219 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  388.16 ms
+Total Lookup Time:  3277.56 ms
+Total Hash(Insert + Lookup) Time:    3665.71 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 32 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5224 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  388.12 ms
+Total Lookup Time:  3303.19 ms
+Total Hash(Insert + Lookup) Time:    3691.30 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 32 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5197 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  387.50 ms
+Total Lookup Time:  3317.24 ms
+Total Hash(Insert + Lookup) Time:    3704.75 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 32 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5104 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  390.38 ms
+Total Lookup Time:  3282.66 ms
+Total Hash(Insert + Lookup) Time:    3673.04 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5085 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  386.80 ms
+Total Lookup Time:  3259.07 ms
+Total Hash(Insert + Lookup) Time:    3645.87 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5129 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  387.27 ms
+Total Lookup Time:  3267.79 ms
+Total Hash(Insert + Lookup) Time:    3655.06 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5079 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  393.86 ms
+Total Lookup Time:  3272.84 ms
+Total Hash(Insert + Lookup) Time:    3666.70 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5133 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  387.70 ms
+Total Lookup Time:  3283.58 ms
+Total Hash(Insert + Lookup) Time:    3671.28 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 4 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5299 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  390.63 ms
+Total Lookup Time:  3281.12 ms
+Total Hash(Insert + Lookup) Time:    3671.75 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 1 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5423 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  393.55 ms
+Total Lookup Time:  3336.62 ms
+Total Hash(Insert + Lookup) Time:    3730.17 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 1 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5174 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  397.28 ms
+Total Lookup Time:  3334.66 ms
+Total Hash(Insert + Lookup) Time:    3731.94 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 1 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5151 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  390.73 ms
+Total Lookup Time:  3334.95 ms
+Total Hash(Insert + Lookup) Time:    3725.68 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 1 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5170 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  389.05 ms
+Total Lookup Time:  3310.62 ms
+Total Hash(Insert + Lookup) Time:    3699.67 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 1 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5211 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  390.21 ms
+Total Lookup Time:  3359.42 ms
+Total Hash(Insert + Lookup) Time:    3749.63 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5321 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  392.90 ms
+Total Lookup Time:  3296.63 ms
+Total Hash(Insert + Lookup) Time:    3689.53 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5144 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  385.45 ms
+Total Lookup Time:  3278.46 ms
+Total Hash(Insert + Lookup) Time:    3663.91 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 24 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5242 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  391.58 ms
+Total Lookup Time:  3293.48 ms
+Total Hash(Insert + Lookup) Time:    3685.06 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5152 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  391.76 ms
+Total Lookup Time:  3286.67 ms
+Total Hash(Insert + Lookup) Time:    3678.43 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5087 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  384.14 ms
+Total Lookup Time:  3316.58 ms
+Total Hash(Insert + Lookup) Time:    3700.72 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5183 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  397.62 ms
+Total Lookup Time:  3294.78 ms
+Total Hash(Insert + Lookup) Time:    3692.40 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 18 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5099 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  387.21 ms
+Total Lookup Time:  3287.27 ms
+Total Hash(Insert + Lookup) Time:    3674.48 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 18 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5207 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  403.10 ms
+Total Lookup Time:  3294.96 ms
+Total Hash(Insert + Lookup) Time:    3698.06 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 18 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5348 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  402.96 ms
+Total Lookup Time:  3405.69 ms
+Total Hash(Insert + Lookup) Time:    3808.65 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 8
+  THREADS_NUM: 8
+  SMALL_CHUNK_SIZE: 48 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5360 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  270.02 ms
+Total Lookup Time:  3610.22 ms
+Total Hash(Insert + Lookup) Time:    3880.24 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 8
+  THREADS_NUM: 8
+  SMALL_CHUNK_SIZE: 48 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5385 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  265.24 ms
+Total Lookup Time:  3592.84 ms
+Total Hash(Insert + Lookup) Time:    3858.07 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 8
+  THREADS_NUM: 8
+  SMALL_CHUNK_SIZE: 48 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5353 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  268.23 ms
+Total Lookup Time:  3650.61 ms
+Total Hash(Insert + Lookup) Time:    3918.83 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 4096
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5182 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  398.02 ms
+Total Lookup Time:  3309.02 ms
+Total Hash(Insert + Lookup) Time:    3707.04 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 4096
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5168 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  389.30 ms
+Total Lookup Time:  3316.11 ms
+Total Hash(Insert + Lookup) Time:    3705.41 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 2048
+
+Total queries runtime: 5171 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  392.52 ms
+Total Lookup Time:  3310.21 ms
+Total Hash(Insert + Lookup) Time:    3702.74 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 2048
+
+Total queries runtime: 5187 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  394.33 ms
+Total Lookup Time:  3296.71 ms
+Total Hash(Insert + Lookup) Time:    3691.04 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 8192
+
+Total queries runtime: 5141 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  394.75 ms
+Total Lookup Time:  3285.26 ms
+Total Hash(Insert + Lookup) Time:    3680.01 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 8192
+
+Total queries runtime: 5355 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  398.45 ms
+Total Lookup Time:  3276.32 ms
+Total Hash(Insert + Lookup) Time:    3674.76 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 8192
+
+Total queries runtime: 5221 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  404.45 ms
+Total Lookup Time:  3311.39 ms
+Total Hash(Insert + Lookup) Time:    3715.84 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 16384
+  COLLECT_CHUNK_SIZE: 8192
+
+Total queries runtime: 5208 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  393.00 ms
+Total Lookup Time:  3294.61 ms
+Total Hash(Insert + Lookup) Time:    3687.61 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 16384
+  COLLECT_CHUNK_SIZE: 8192
+
+Total queries runtime: 5266 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  394.60 ms
+Total Lookup Time:  3296.91 ms
+Total Hash(Insert + Lookup) Time:    3691.51 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5278 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  398.27 ms
+Total Lookup Time:  3290.29 ms
+Total Hash(Insert + Lookup) Time:    3688.57 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5164 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  389.85 ms
+Total Lookup Time:  3295.03 ms
+Total Hash(Insert + Lookup) Time:    3684.88 ms
+============================================================
+
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 20 KB
+  LARGE_CHUNK_SIZE: 2 MB
+  PROBE_CHUNK_SIZE: 8192
+  COLLECT_CHUNK_SIZE: 4096
+
+Total queries runtime: 5219 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  392.11 ms
+Total Lookup Time:  3289.91 ms
+Total Hash(Insert + Lookup) Time:    3682.02 ms
+============================================================
+

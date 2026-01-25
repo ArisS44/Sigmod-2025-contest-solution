@@ -14,8 +14,8 @@ namespace Contest {
     struct HashTuple;
 
     // constants
-    constexpr size_t LARGE_CHUNK_SIZE = 12 * 1024 * 1024; // 4MB
-    constexpr size_t SMALL_CHUNK_SIZE = 12 * 1024;        // 8KB
+    constexpr size_t LARGE_CHUNK_SIZE = 2 * 1024 * 1024;  // 2MB
+    constexpr size_t SMALL_CHUNK_SIZE = 20 * 1024;        // 20KB
     constexpr size_t PARTITION_NUM = 16;
     constexpr size_t THREADS_NUM   = PARTITION_NUM;
     // compute log2 at compile time for power of 2 values to find partition bits

@@ -41,7 +41,7 @@ namespace Contest{
     GlobalAllocator::GlobalAllocator(size_t build_rows) {
         
         // preallocates memory for each thread
-        size_t estimated_bytes = build_rows * sizeof(HashTuple) * 3 / 2;
+        size_t estimated_bytes = build_rows * sizeof(HashTuple) * 4;  
         region_size = ((estimated_bytes / THREADS_NUM) + LARGE_CHUNK_SIZE - 1) / LARGE_CHUNK_SIZE * LARGE_CHUNK_SIZE;
         region_size = std::max(region_size, LARGE_CHUNK_SIZE);  // obviously not used in our context
         total_size = region_size * THREADS_NUM;
