@@ -5,10 +5,10 @@
 
 using namespace Contest;
 
-// Helper to create a column_t with test data
+// Helper function to create a test column with sequential int32 values
 column_t make_test_column(size_t num_rows) {
     column_t col;
-    for (size_t i = 0; i < num_rows; ++i) {
+    for(size_t i=0; i<num_rows; ++i) {
         col.push_back(value_t(static_cast<int32_t>(i)));
     }
     return col;
@@ -35,7 +35,6 @@ TEST_CASE("build_parallel with small dataset") {
     GlobalAllocator global(num_rows);
     Slabs slabs = create_slabs(global);
     column_t col = make_test_column(num_rows);
-    
     collect_tuples_parallel(slabs, col, num_rows);
     CollectedTuples collected = merge_partitions(slabs);
     
@@ -43,7 +42,7 @@ TEST_CASE("build_parallel with small dataset") {
     ht.build_parallel(collected);
     
     // Probe for each key
-    for (size_t i = 0; i < num_rows; ++i) {
+    for (size_t i=0; i<num_rows; ++i) {
         std::vector<uint32_t> results;
         ht.probe(static_cast<int32_t>(i), results);
         REQUIRE(results.size() == 1);
@@ -56,7 +55,6 @@ TEST_CASE("build_parallel with medium dataset") {
     GlobalAllocator global(num_rows);
     Slabs slabs = create_slabs(global);
     column_t col = make_test_column(num_rows);
-    
     collect_tuples_parallel(slabs, col, num_rows);
     CollectedTuples collected = merge_partitions(slabs);
     
@@ -91,23 +89,22 @@ TEST_CASE("build_parallel with large dataset") {
     GlobalAllocator global(num_rows);
     Slabs slabs = create_slabs(global);
     column_t col = make_test_column(num_rows);
-    
     collect_tuples_parallel(slabs, col, num_rows);
     CollectedTuples collected = merge_partitions(slabs);
     
     UnchainedHashtable ht;
     ht.build_parallel(collected);
     
-    // Verify all keys are present
+    // Probe a sample of keys (every 1000th)
     size_t found_count = 0;
-    for (size_t i = 0; i < num_rows; i += 1000) {
+    for (size_t i=0; i<num_rows; i+=1000) {
         std::vector<uint32_t> results;
         ht.probe(static_cast<int32_t>(i), results);
         if (results.size() == 1 && results[0] == static_cast<uint32_t>(i)) {
             found_count++;
         }
     }
-    REQUIRE(found_count == 100);  // Checked 100 keys (every 1000th)
+    REQUIRE(found_count == 100);  // 10000/1000 = 100
 }
 
 TEST_CASE("build_parallel can rebuild") {
@@ -115,7 +112,6 @@ TEST_CASE("build_parallel can rebuild") {
     GlobalAllocator global1(num_rows);
     Slabs slabs1 = create_slabs(global1);
     column_t col1 = make_test_column(num_rows);
-    
     collect_tuples_parallel(slabs1, col1, num_rows);
     CollectedTuples collected1 = merge_partitions(slabs1);
     
@@ -131,10 +127,9 @@ TEST_CASE("build_parallel can rebuild") {
     GlobalAllocator global2(num_rows);
     Slabs slabs2 = create_slabs(global2);
     column_t col2;
-    for (size_t i = 0; i < num_rows; ++i) {
+    for (size_t i=0; i<num_rows; ++i) { // not using the helper to create different keys
         col2.push_back(value_t(static_cast<int32_t>(i + 10000)));
     }
-    
     collect_tuples_parallel(slabs2, col2, num_rows);
     CollectedTuples collected2 = merge_partitions(slabs2);
     
@@ -155,19 +150,19 @@ TEST_CASE("build_parallel can rebuild") {
 TEST_CASE("build_parallel vs build produce same results") {
     size_t num_rows = 5000;
     
-    // Build with sequential build()
+    // sequential build()
     UnchainedHashtable ht_seq;
     std::vector<HashTuple> tuples;
-    for (size_t i = 0; i < num_rows; ++i) {
+    for (size_t i=0; i<num_rows; ++i) {
         HashTuple t;
         t.key = static_cast<int32_t>(i);
         t.row_id = static_cast<uint32_t>(i);
-        t.hash = 0;  // Will be computed in build
+        t.hash = 0;
         tuples.push_back(t);
     }
     ht_seq.build(tuples);
     
-    // Build with parallel build_parallel()
+    // build_parallel()
     GlobalAllocator global(num_rows);
     Slabs slabs = create_slabs(global);
     column_t col = make_test_column(num_rows);
@@ -177,8 +172,8 @@ TEST_CASE("build_parallel vs build produce same results") {
     UnchainedHashtable ht_par;
     ht_par.build_parallel(collected);
     
-    // Both should return same results for all keys
-    for (size_t i = 0; i < num_rows; i += 100) {
+    // Expect same results
+    for (size_t i=0; i<num_rows; i+=100) {
         std::vector<uint32_t> results_seq, results_par;
         int32_t key = static_cast<int32_t>(i);
         
@@ -190,4 +185,63 @@ TEST_CASE("build_parallel vs build produce same results") {
             REQUIRE(results_seq[0] == results_par[0]);
         }
     }
+}
+
+TEST_CASE("build_parallel with dup keys") {
+    size_t num_rows = 1000;
+    column_t col;
+
+    // duplicates: keys 0-99 repeated 10 times each
+    for(size_t rep=0; rep<10; ++rep) {
+        for(size_t i=0; i<100; ++i) {
+            col.push_back(value_t(static_cast<int32_t>(i)));
+        }
+    }
+
+    GlobalAllocator global(num_rows);
+    Slabs slabs = create_slabs(global);
+    collect_tuples_parallel(slabs, col, num_rows);
+    CollectedTuples collected = merge_partitions(slabs);
+
+    UnchainedHashtable ht;
+    ht.build_parallel(collected);
+
+    // Probe for each key 0-99
+    for (size_t i=0; i<100; ++i) {
+        std::vector<uint32_t> results;
+        ht.probe(static_cast<int32_t>(i), results);
+        REQUIRE(results.size() == 10);
+        std::sort(results.begin(), results.end()); // sort results to compare
+        // Check that all row_ids are correct
+        for (size_t j=0; j<10; ++j) {
+            REQUIRE(results[j] == static_cast<uint32_t>(i+j*100)); // every 100 rows, same key
+        }
+    }
+}
+
+TEST_CASE("build_parallel with negative keys") {
+    column_t col;
+    for(int32_t i=-50; i<50; ++i) {
+        col.push_back(value_t(i));
+    }
+    size_t num_rows = col.size();
+    GlobalAllocator global(num_rows);
+    Slabs slabs = create_slabs(global);
+    collect_tuples_parallel(slabs, col, num_rows);
+    CollectedTuples collected = merge_partitions(slabs);
+
+    UnchainedHashtable ht;
+    ht.build_parallel(collected);
+
+    // Test negative key
+    std::vector<uint32_t> results;
+    ht.probe(-25, results);
+    REQUIRE(results.size() == 1);
+    REQUIRE(results[0] == 25);
+
+    // Test the equal positive key
+    results.clear();
+    ht.probe(25, results);
+    REQUIRE(results.size() == 1);
+    REQUIRE(results[0] == 75); 
 }
