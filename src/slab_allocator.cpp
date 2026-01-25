@@ -28,7 +28,7 @@ namespace Contest{
         return capacity - used_bytes;
     }
 
-    // allocates tuple in small chunk and returns its address to fill it with data
+    // allocates tuple in small chunk and returns its address
     HashTuple* SmallChunk::allocate_tuple() {
         HashTuple* tuple = reinterpret_cast<HashTuple*>(tuple_area() + used_bytes);
         used_bytes += sizeof(HashTuple);
@@ -43,7 +43,7 @@ namespace Contest{
         // preallocates memory for each thread
         size_t estimated_bytes = build_rows * sizeof(HashTuple) * 3 / 2;
         region_size = ((estimated_bytes / THREADS_NUM) + LARGE_CHUNK_SIZE - 1) / LARGE_CHUNK_SIZE * LARGE_CHUNK_SIZE;
-        region_size = std::max(region_size, LARGE_CHUNK_SIZE);  // obviously not used in our context, just good practise
+        region_size = std::max(region_size, LARGE_CHUNK_SIZE);  // obviously not used in our context
         total_size = region_size * THREADS_NUM;
         regions = static_cast<uint8_t*>(aligned_alloc(64, total_size));
 

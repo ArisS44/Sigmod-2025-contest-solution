@@ -15,7 +15,7 @@
 
 namespace Contest {
 
-
+    // for work stealing
     constexpr size_t COLLECT_CHUNK_SIZE = 4096;
 
     // Helps iterate each partition's tuples

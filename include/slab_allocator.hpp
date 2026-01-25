@@ -18,7 +18,7 @@ namespace Contest {
     constexpr size_t SMALL_CHUNK_SIZE = 12 * 1024;        // 8KB
     constexpr size_t PARTITION_NUM = 16;
     constexpr size_t THREADS_NUM   = PARTITION_NUM;
-    // compute log2 at compile time for power of 2 values
+    // compute log2 at compile time for power of 2 values to find partition bits
     constexpr size_t log2_constexpr(size_t partition_num) {
         size_t bits = 0;
         while (partition_num > 1) {
@@ -54,7 +54,7 @@ namespace Contest {
     };
 
     // Level 1: Global allocator
-    // used by all threads : allocates Large Chunks of 2MB to threads
+    // used by all threads : allocates Large Chunks of LARGE_CHUNK_SIZE to threads
     // the chunk tracking is done per-thread in SlabAllocator
     class GlobalAllocator {
         
@@ -156,6 +156,7 @@ namespace Contest {
             ~SlabAllocator();
 
             // consume a HashTuple and store it using the 3 level memory system
+            // follows the logic from the assignment paper
             void consume_tuple(HashTuple const& tuple);
 
             // getters

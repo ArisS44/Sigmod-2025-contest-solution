@@ -1,0 +1,20 @@
+--- Experiment Run ---
+
+Parameters:
+  PARTITION_NUM: 16
+  THREADS_NUM: 16
+  SMALL_CHUNK_SIZE: 12 KB
+  LARGE_CHUNK_SIZE: 12 MB
+  PROBE_CHUNK_SIZE: 1024
+  COLLECT_CHUNK_SIZE: 4096
+
+Total runtime: 5233 ms
+
+============================================================
+SUMMARY ACROSS ALL 113 QUERIES:
+============================================================
+Total Insert Time:  390.40 ms
+Total Lookup Time:  3358.93 ms
+Total Hash(Insert + Lookup) Time:    3749.33 ms
+============================================================
+

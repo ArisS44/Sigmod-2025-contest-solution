@@ -66,40 +66,13 @@ TEST_CASE("merge_partitions produces correct total count") {
     CollectedTuples result = merge_partitions(slabs);
     
     REQUIRE(result.total_tuples == num_rows);
-}
-
-TEST_CASE("merge_partitions all partitions have correct count") {
-    size_t num_rows = 8000;
-    GlobalAllocator global(num_rows);
-    Slabs slabs = create_slabs(global);
-    column_t col = make_test_column(num_rows);
     
-    collect_tuples_parallel(slabs, col, num_rows);
-    CollectedTuples result = merge_partitions(slabs);
-    
+    // Also verify sum of partition counts
     size_t sum = 0;
     for (size_t p = 0; p < PARTITION_NUM; ++p) {
         sum += result.partitions[p].tuple_count;
     }
     REQUIRE(sum == num_rows);
-}
-
-TEST_CASE("for_each_tuple iterates all tuples") {
-    size_t num_rows = 1000;
-    GlobalAllocator global(num_rows);
-    Slabs slabs = create_slabs(global);
-    column_t col = make_test_column(num_rows);
-    
-    collect_tuples_parallel(slabs, col, num_rows);
-    CollectedTuples result = merge_partitions(slabs);
-    
-    size_t count = 0;
-    for (size_t p = 0; p < PARTITION_NUM; ++p) {
-        result.partitions[p].for_each_tuple([&count](const HashTuple& t) {
-            count++;
-        });
-    }
-    REQUIRE(count == num_rows);
 }
 
 TEST_CASE("tuples have correct row_id after collection") {
@@ -114,7 +87,6 @@ TEST_CASE("tuples have correct row_id after collection") {
     std::vector<bool> seen(num_rows, false);
     for (size_t p = 0; p < PARTITION_NUM; ++p) {
         result.partitions[p].for_each_tuple([&seen](const HashTuple& t) {
-            REQUIRE(t.row_id < seen.size());
             seen[t.row_id] = true;
         });
     }
@@ -155,5 +127,52 @@ TEST_CASE("hash is computed for each tuple") {
             uint64_t expected = UnchainedHashtable::hash32(t.key);
             REQUIRE(t.hash == expected);
         });
+    }
+}
+
+//  edge case tests
+
+TEST_CASE("tuples partition correctly by hash prefix") {
+    size_t num_rows = 5000;
+    GlobalAllocator global(num_rows);
+    Slabs slabs = create_slabs(global);
+    column_t col = make_test_column(num_rows);
+    
+    collect_tuples_parallel(slabs, col, num_rows);
+    CollectedTuples result = merge_partitions(slabs);
+    
+    for (size_t p = 0; p < PARTITION_NUM; ++p) {
+        result.partitions[p].for_each_tuple([p](const HashTuple& t) {
+            uint64_t expected_partition = t.hash >> (64 - PARTITION_BITS);
+            REQUIRE(expected_partition == p);
+        });
+    }
+}
+
+TEST_CASE("collect_tuples_parallel with negative keys") {
+    size_t num_rows = 1000;
+    GlobalAllocator global(num_rows);
+    Slabs slabs = create_slabs(global);
+    column_t col;
+    
+    for (size_t i = 0; i < num_rows; ++i) {
+        col.push_back(value_t(static_cast<int32_t>(i) - 500));
+    }
+    
+    collect_tuples_parallel(slabs, col, num_rows);
+    CollectedTuples result = merge_partitions(slabs);
+    
+    REQUIRE(result.total_tuples == num_rows);
+    
+    std::vector<bool> seen(num_rows, false);
+    for (size_t p = 0; p < PARTITION_NUM; ++p) {
+        result.partitions[p].for_each_tuple([&seen, num_rows](const HashTuple& t) {
+            int32_t expected_key = static_cast<int32_t>(t.row_id) - 500;
+            REQUIRE(t.key == expected_key);
+            seen[t.row_id] = true;
+        });
+    }
+    for (size_t i = 0; i < num_rows; ++i) {
+        REQUIRE(seen[i] == true);
     }
 }

@@ -16,6 +16,7 @@
 #include "Unchained.hpp"
 #include "tuple_collector.hpp"
 #include "parallel_probing.hpp"
+#include <fstream>
 
 namespace Contest {
 
@@ -31,6 +32,7 @@ thread_local long long total_lookup_time_ns = 0;
 static long long global_insert_time_ns = 0;
 static long long global_lookup_time_ns = 0;
 static int query_count = 0;
+static long long global_query_time_us = 0;  // sum of query execution times in microseconds
 
 struct JoinAlgorithm {
     bool                                             build_left;
@@ -151,14 +153,18 @@ ExecuteResult execute_impl(const Plan& plan, size_t node_idx) {
 ColumnarTable execute(const Plan& plan, [[maybe_unused]] void* context) {
     namespace views = ranges::views;
     
+    // Track timing for total runtime calculation
+    auto query_start = std::chrono::steady_clock::now();
+    
     // Reset profiling counters
     total_insert_time_ns = 0;
     total_lookup_time_ns = 0;
     
     auto ret        = execute_impl(plan, plan.root);     // vector<vector<value_t>> results
 
-    double insert_ms = total_insert_time_ns / 1000000.0;
-    double lookup_ms = total_lookup_time_ns / 1000000.0;
+    auto query_end = std::chrono::steady_clock::now();
+    global_query_time_us += std::chrono::duration_cast<std::chrono::microseconds>(query_end - query_start).count();
+    
     global_insert_time_ns += total_insert_time_ns;
     global_lookup_time_ns += total_lookup_time_ns;
     query_count++;
@@ -176,24 +182,40 @@ void* build_context() {
     global_insert_time_ns = 0;
     global_lookup_time_ns = 0;
     query_count = 0;
+    global_query_time_us = 0;
     return nullptr;
 }
 
 void destroy_context([[maybe_unused]] void* context) {
-    // Print summary at the end of all queries
+    // Log experiment data to file only (no terminal output)
     if (query_count > 0) {
         double total_insert_ms = global_insert_time_ns / 1000000.0;
         double total_lookup_ms = global_lookup_time_ns / 1000000.0;
-        double total_ms = total_insert_ms + total_lookup_ms;
+        double total_hash_ms = total_insert_ms + total_lookup_ms;
+        long long total_runtime_ms = global_query_time_us / 1000;
         
-        std::cerr << "\n" << std::string(60, '=') << std::endl;
-        std::cerr << "SUMMARY ACROSS ALL " << query_count << " QUERIES:" << std::endl;
-        std::cerr << std::string(60, '=') << std::endl;
-        std::cerr << std::fixed << std::setprecision(2);
-        std::cerr << "Total Insert Time:  " << total_insert_ms << " ms" << std::endl;
-        std::cerr << "Total Lookup Time:  " << total_lookup_ms << " ms" << std::endl;
-        std::cerr << "Total Hash(Insert + Lookup) Time:    " << total_ms << " ms" << std::endl;
-        std::cerr << std::string(60, '=') << std::endl << std::endl;
+        // Append experiment parameters to file
+        std::ofstream exp_file("experiments.txt", std::ios::app);
+        if (exp_file.is_open()) {
+            exp_file << "--- Experiment Run ---\n\n";
+            exp_file << "Parameters:\n";
+            exp_file << "  PARTITION_NUM: " << PARTITION_NUM << "\n";
+            exp_file << "  THREADS_NUM: " << THREADS_NUM << "\n";
+            exp_file << "  SMALL_CHUNK_SIZE: " << (SMALL_CHUNK_SIZE / 1024) << " KB\n";
+            exp_file << "  LARGE_CHUNK_SIZE: " << (LARGE_CHUNK_SIZE / (1024 * 1024)) << " MB\n";
+            exp_file << "  PROBE_CHUNK_SIZE: " << PROBE_CHUNK_SIZE << "\n";
+            exp_file << "  COLLECT_CHUNK_SIZE: " << COLLECT_CHUNK_SIZE << "\n\n";
+            exp_file << "Total queries runtime: " << total_runtime_ms << " ms\n\n";
+            exp_file << std::fixed << std::setprecision(2);
+            exp_file << std::string(60, '=') << "\n";
+            exp_file << "SUMMARY ACROSS ALL " << query_count << " QUERIES:\n";
+            exp_file << std::string(60, '=') << "\n";
+            exp_file << "Total Insert Time:  " << total_insert_ms << " ms\n";
+            exp_file << "Total Lookup Time:  " << total_lookup_ms << " ms\n";
+            exp_file << "Total Hash(Insert + Lookup) Time:    " << total_hash_ms << " ms\n";
+            exp_file << std::string(60, '=') << "\n\n";
+            exp_file.close();
+        }
     }
 }
 

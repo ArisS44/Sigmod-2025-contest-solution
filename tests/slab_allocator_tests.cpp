@@ -3,18 +3,17 @@
 #include "../include/slab_allocator.hpp"
 #include "../include/Unchained.hpp"
 #include <vector>
+#include <cstdlib>
 
 using namespace Contest;
 
-// SmallChunk tests
+// SmallChunk tests 
 
 TEST_CASE("SmallChunk allocation and tuple storage") {
-    GlobalAllocator global(100000);
-    Level2BumpAllocator level2;
-    void* large = global.allocate_large_chunk(0);
-    level2.add_large_chunk(large);
+    void* mem = std::malloc(SMALL_CHUNK_SIZE);
+    REQUIRE(mem != nullptr);
     
-    SmallChunk* chunk = level2.allocate_small_chunk();
+    SmallChunk* chunk = SmallChunk::allocate_at_mem(mem);
     
     REQUIRE(chunk != nullptr);
     REQUIRE(chunk->next == nullptr);
@@ -30,6 +29,8 @@ TEST_CASE("SmallChunk allocation and tuple storage") {
     REQUIRE(t2 == t1 + 1);
     REQUIRE(t3 == t2 + 1);
     REQUIRE(chunk->used_bytes == 3 * sizeof(HashTuple));
+    
+    std::free(mem);
 }
 
 // GlobalAllocator tests
@@ -58,7 +59,7 @@ TEST_CASE("GlobalAllocator allocation and regions") {
 }
 
 TEST_CASE("GlobalAllocator overflow handling when region exhausted") {
-    GlobalAllocator alloc(100);
+    GlobalAllocator alloc(10);
     
     std::vector<void*> chunks;
     for (int i = 0; i < 10; i++) {
@@ -213,34 +214,35 @@ TEST_CASE("SlabAllocator partitioning") {
     GlobalAllocator global(100000);
     SlabAllocator slab(global, 0);
     
+    // Use hash values that map to specific partitions based on PARTITION_BITS
     HashTuple t0;
     t0.key = 1;
     t0.row_id = 0;
-    t0.hash = 0x0000000000000000;  // partition 0
+    t0.hash = static_cast<uint64_t>(0) << (64 - PARTITION_BITS);  // partition 0
     slab.consume_tuple(t0);
     
-    HashTuple t7;
-    t7.key = 2;
-    t7.row_id = 1;
-    t7.hash = 0xE000000000000000;  // partition 7
-    slab.consume_tuple(t7);
+    HashTuple t_last;
+    t_last.key = 2;
+    t_last.row_id = 1;
+    t_last.hash = static_cast<uint64_t>(PARTITION_NUM - 1) << (64 - PARTITION_BITS);  // last partition
+    slab.consume_tuple(t_last);
     
-    HashTuple t3;
-    t3.key = 3;
-    t3.row_id = 2;
-    t3.hash = 0x6000000000000000;  // partition 3
-    slab.consume_tuple(t3);
+    HashTuple t_mid;
+    t_mid.key = 3;
+    t_mid.row_id = 2;
+    t_mid.hash = static_cast<uint64_t>(PARTITION_NUM / 2) << (64 - PARTITION_BITS);  // middle partition
+    slab.consume_tuple(t_mid);
     
     REQUIRE(slab.get_count(0) == 1);
-    REQUIRE(slab.get_count(3) == 1);
-    REQUIRE(slab.get_count(7) == 1);
+    REQUIRE(slab.get_count(PARTITION_NUM / 2) == 1);
+    REQUIRE(slab.get_count(PARTITION_NUM - 1) == 1);
     REQUIRE(slab.get_count(1) == 0);
     
     for (size_t p = 0; p < PARTITION_NUM; ++p) {
         HashTuple t;
         t.key = static_cast<int32_t>(p + 10);
         t.row_id = static_cast<uint32_t>(p);
-        t.hash = static_cast<uint64_t>(p) << 61;
+        t.hash = static_cast<uint64_t>(p) << (64 - PARTITION_BITS);
         slab.consume_tuple(t);
     }
     
@@ -301,4 +303,102 @@ TEST_CASE("SlabAllocator large scale") {
         total += slab.get_count(p);
     }
     REQUIRE(total == 100000);
+}
+
+// Additional edge case tests
+
+TEST_CASE("Level3 merge with empty main partition") {
+    GlobalAllocator global(100000);
+    Level2BumpAllocator level2;
+    void* large = global.allocate_large_chunk(0);
+    level2.add_large_chunk(large);
+    
+    SmallChunk* c1 = level2.allocate_small_chunk();
+    HashTuple* t = c1->allocate_tuple();
+    t->key = 999;
+    
+    Level3BumpAllocator empty_main;
+    Level3BumpAllocator other;
+    other.add_small_chunk(c1);
+    
+    REQUIRE(empty_main.get_first() == nullptr);
+    empty_main.merge(other);
+    
+    REQUIRE(empty_main.get_first() == c1);
+    REQUIRE(empty_main.get_last() == c1);
+    REQUIRE(other.get_first() == nullptr);
+}
+
+TEST_CASE("SlabAllocator with zero tuples consumed") {
+    GlobalAllocator global(1000);
+    SlabAllocator slab(global, 0);
+    
+    for (size_t p = 0; p < PARTITION_NUM; ++p) {
+        REQUIRE(slab.get_count(p) == 0);
+        REQUIRE(slab.get_level3(p).get_first() == nullptr);
+    }
+}
+
+TEST_CASE("Multiple SlabAllocators thread isolation") {
+    GlobalAllocator global(100000);
+    SlabAllocator slab0(global, 0);
+    SlabAllocator slab1(global, 1);
+    
+    HashTuple t0;
+    t0.key = 10;
+    t0.row_id = 0;
+    t0.hash = 0x0000000000000000;
+    slab0.consume_tuple(t0);
+    
+    HashTuple t1;
+    t1.key = 20;
+    t1.row_id = 1;
+    t1.hash = 0x0000000000000000;
+    slab1.consume_tuple(t1);
+    
+    REQUIRE(slab0.get_count(0) == 1);
+    REQUIRE(slab1.get_count(0) == 1);
+    
+    SmallChunk* c0 = slab0.get_level3(0).get_first();
+    SmallChunk* c1 = slab1.get_level3(0).get_first();
+    REQUIRE(c0 != c1);
+    
+    HashTuple* tuple0 = reinterpret_cast<HashTuple*>(c0->tuple_area());
+    HashTuple* tuple1 = reinterpret_cast<HashTuple*>(c1->tuple_area());
+    REQUIRE(tuple0->key == 10);
+    REQUIRE(tuple1->key == 20);
+}
+
+TEST_CASE("Tuple data correct after many allocations") {
+    GlobalAllocator global(50000);
+    SlabAllocator slab(global, 0);
+    
+    for (uint32_t i = 0; i < 10000; ++i) {
+        HashTuple t;
+        t.key = static_cast<int32_t>(i * 3);
+        t.row_id = i;
+        t.hash = static_cast<uint64_t>(i % PARTITION_NUM) << (64 - PARTITION_BITS);
+        slab.consume_tuple(t);
+    }
+    
+    std::vector<bool> seen(10000, false);
+    for (size_t p = 0; p < PARTITION_NUM; ++p) {
+        SmallChunk* chunk = slab.get_level3(p).get_first();
+        while (chunk != nullptr) {
+            HashTuple* tuples = reinterpret_cast<HashTuple*>(chunk->tuple_area());
+            size_t num = chunk->used_bytes / sizeof(HashTuple);
+            for (size_t i = 0; i < num; ++i) {
+                uint32_t row = tuples[i].row_id;
+                REQUIRE(row < 10000);
+                REQUIRE(tuples[i].key == static_cast<int32_t>(row * 3));
+                REQUIRE(seen[row] == false);
+                seen[row] = true;
+            }
+            chunk = chunk->next;
+        }
+    }
+    
+    for (size_t i = 0; i < 10000; ++i) {
+        REQUIRE(seen[i] == true);
+    }
 }
